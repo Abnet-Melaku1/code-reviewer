@@ -1,11 +1,11 @@
 # Python
-__pycache__/
-*.py[cod]
 .venv/
+__pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
-*.egg-info/
+
+# Build output
 dist/
 build/
 
@@ -23,3 +23,4 @@ node_modules/
 # Agent Customizations & Docs
 .claude/
 docs/
+*.tsbuildinfo

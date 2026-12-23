@@ -8,9 +8,9 @@ services:
       POSTGRES_PASSWORD: codereviewer
       POSTGRES_DB: codereviewer
     ports:
-      - "15432:5432"
+      - "127.0.0.1:15432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata_ts:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U codereviewer -d codereviewer"]
       interval: 5s
@@ -21,7 +21,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:16379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -29,4 +29,4 @@ services:
       retries: 5
 
 volumes:
-  pgdata:
+  pgdata_ts:
