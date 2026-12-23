@@ -8,16 +8,13 @@ export function highlightCode(text: string): React.ReactNode {
   const tokens: React.ReactNode[] = [];
   let remaining = text;
   
-  // Handle single-line comments early
-  if (text.includes("//") || text.includes("#")) {
-    const commentChar = text.includes("//") ? "//" : "#";
-    const parts = text.split(commentChar);
-    const codePart = parts[0];
-    const commentPart = parts.slice(1).join(commentChar);
+  // "//" after a colon is a URL, and "#" only starts a comment when it stands alone.
+  const comment = /(?<!:)\/\/|(?<=^|\s)#(?=\s|!|$)/.exec(text);
+  if (comment) {
     return (
       <>
-        {highlightCode(codePart)}
-        <span className="syntax-comment">{commentChar}{commentPart}</span>
+        {highlightCode(text.slice(0, comment.index))}
+        <span className="syntax-comment">{text.slice(comment.index)}</span>
       </>
     );
   }

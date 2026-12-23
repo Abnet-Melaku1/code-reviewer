@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { LIVE_EVENTS_URL } from "../store";
 
 export function useWebSocketStore(
   selectedPrId: number | null,
@@ -13,7 +14,7 @@ export function useWebSocketStore(
   const [showLogs, setShowLogs] = useState(false);
 
   useEffect(() => {
-    const ws = new WebSocket("ws://localhost:8000/ws");
+    const ws = new WebSocket(LIVE_EVENTS_URL);
 
     ws.onopen = () => {
       setWsLogs((prev) => [
@@ -25,7 +26,6 @@ export function useWebSocketStore(
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        console.log("WebSocket event:", data);
 
         if (data.type === "index.status") {
           queryClient.invalidateQueries({ queryKey: ["repositories"] });
@@ -39,7 +39,7 @@ export function useWebSocketStore(
             { type: "info", text: `[WS] [Index Repo #${data.repository_id}] ${data.phase} (${data.files_done}/${data.files_total} files)` },
           ]);
         } else if (data.type === "review.queued") {
-          setIsReviewing(true);
+          if (data.pull_request_id === selectedPrId) setIsReviewing(true);
           setWsLogs((prev) => [
             ...prev,
             { type: "info", text: `[WS] Review queued: run #${data.review_id} for PR #${data.pull_request_id}` },

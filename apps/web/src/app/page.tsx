@@ -100,8 +100,10 @@ export default function Page(): React.ReactElement {
                 comments={reviewStore.comments}
                 hoveredCommentId={reviewStore.hoveredCommentId}
                 setHoveredCommentId={reviewStore.setHoveredCommentId}
-                hoveredLineNum={reviewStore.hoveredLineNum}
-                setHoveredLineNum={reviewStore.setHoveredLineNum}
+                hoveredLine={reviewStore.hoveredLine}
+                diffFiles={reviewStore.diffFiles}
+                diffError={reviewStore.diffError}
+                setHoveredLine={reviewStore.setHoveredLine}
               />
             )}
           </div>

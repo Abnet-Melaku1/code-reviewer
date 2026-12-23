@@ -1,6 +1,8 @@
 import React from "react";
-import { type PullRequest, type ReviewComment, type Review, MOCK_DIFF } from "../store";
+import type { DiffFile } from "@codereviewer/shared";
+import type { PullRequest, ReviewComment, Review } from "../store";
 import { highlightCode } from "../utils/syntax";
+import { DiffFileView, lineKey } from "./diff-view";
 
 interface ReviewWorkspaceProps {
   selectedPr: PullRequest | undefined;
@@ -11,8 +13,10 @@ interface ReviewWorkspaceProps {
   comments: ReviewComment[];
   hoveredCommentId: number | null;
   setHoveredCommentId: (id: number | null) => void;
-  hoveredLineNum: number | null;
-  setHoveredLineNum: (num: number | null) => void;
+  hoveredLine: string | null;
+  setHoveredLine: (key: string | null) => void;
+  diffFiles: DiffFile[] | undefined;
+  diffError: Error | null;
 }
 
 export const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
@@ -24,62 +28,11 @@ export const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
   comments,
   hoveredCommentId,
   setHoveredCommentId,
-  hoveredLineNum,
-  setHoveredLineNum,
+  hoveredLine,
+  setHoveredLine,
+  diffFiles,
+  diffError,
 }) => {
-  // Render Diff Line Table inside the workspace view for self-containment
-  const renderDiffLines = () => {
-    const lines = MOCK_DIFF.split("\n");
-    let currentLineNum = 0;
-    
-    return (
-      <div className="divide-y divide-hairline/30">
-        {lines.map((lineText, index) => {
-          let rowClass = "bg-transparent";
-          let codeClass = "whitespace-pre px-4 py-1 flex-grow font-code-md text-[13px] text-on-surface";
-          let prefix = "  ";
-
-          if (lineText.startsWith("+")) {
-            rowClass = "syntax-diff-add";
-            codeClass = "whitespace-pre px-4 py-1 flex-grow font-code-md text-[13px] text-severity-nit";
-            currentLineNum++;
-            prefix = "+ ";
-          } else if (lineText.startsWith("-")) {
-            rowClass = "syntax-diff-remove";
-            codeClass = "whitespace-pre px-4 py-1 flex-grow font-code-md text-[13px] text-severity-must-fix";
-            prefix = "- ";
-          } else if (lineText.startsWith("@@")) {
-            rowClass = "bg-primary-fixed-dim/20";
-            codeClass = "whitespace-pre px-4 py-1 flex-grow font-code-md text-[12px] text-primary";
-            prefix = "";
-          } else {
-            currentLineNum++;
-          }
-
-          // Check if hovered
-          const isLineHovered = hoveredLineNum === currentLineNum;
-
-          return (
-            <div 
-              key={index} 
-              className={`flex items-stretch hover:bg-surface-container-low transition-colors duration-100 group border-b border-hairline/10 ${rowClass} ${isLineHovered ? "bg-primary-fixed/20" : ""}`}
-              onMouseEnter={() => currentLineNum > 0 && setHoveredLineNum(currentLineNum)}
-              onMouseLeave={() => setHoveredLineNum(null)}
-            >
-              <div className="w-12 text-right pr-4 py-1 text-ink-muted select-none border-r border-hairline/30 font-code-md text-xs bg-surface-container-lowest/30">
-                {lineText.startsWith("-") || lineText.startsWith("@@") ? "" : currentLineNum}
-              </div>
-              <div className={codeClass}>
-                <span className="opacity-40 select-none mr-1">{prefix}</span>
-                {highlightCode(prefix ? lineText.substring(1) : lineText)}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
-
   return (
     <div className="flex-grow flex flex-col md:flex-row w-full">
       {/* Left Sidebar of PR Detail */}
@@ -105,12 +58,17 @@ export const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
           <button className="w-full flex items-center gap-3 px-3 py-2 text-primary font-bold bg-surface-raised transition-all duration-150 rounded shadow-sm border border-hairline">
             <span className="material-symbols-outlined text-primary">folder_open</span>
             <span className="font-label-sm text-label-sm text-left">Review Files</span>
-            <span className="ml-auto bg-primary-container text-on-primary-container px-1.5 rounded text-[10px] font-bold">1</span>
+            <span className="ml-auto bg-primary-container text-on-primary-container px-1.5 rounded text-[10px] font-bold">{diffFiles?.length ?? "…"}</span>
           </button>
-          <button className="w-full flex items-center gap-3 px-3 py-2 text-ink-muted hover:bg-surface-container-low transition-all duration-150 rounded text-left">
-            <span className="material-symbols-outlined">history</span>
-            <span className="font-label-sm text-label-sm">Review Commits</span>
-          </button>
+          <ul className="list-none m-0 p-0 max-h-64 overflow-y-auto custom-scrollbar">
+            {diffFiles?.map((file) => (
+              <li key={file.path}>
+                <a href={`#file-${file.path}`} title={file.path} className="block truncate px-3 py-1 font-code-md text-[11px] text-ink-muted hover:text-primary">
+                  {file.path.split("/").pop()}
+                </a>
+              </li>
+            ))}
+          </ul>
           <button 
             onClick={triggerCodeReview}
             disabled={isReviewing}
@@ -155,27 +113,19 @@ export const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
           )}
         </section>
 
-        {/* File Diff Container */}
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-ink-muted text-sm">description</span>
-            <span className="font-code-md text-xs font-semibold text-ink-primary">guava/src/com/google/common/collect/CustomMultimap.java</span>
-          </div>
-          <span className="font-code-md text-xs text-ink-muted bg-surface-container px-2 py-0.5 rounded">+6 -4</span>
-        </div>
-
-        <div className="bg-surface-raised border border-hairline rounded-lg overflow-hidden manuscript-shadow">
-          <div className="bg-paper-base px-4 py-2 border-b border-hairline flex items-center justify-between text-xs text-ink-muted font-code-md select-none">
-            <span>@@ -12,6 +12,12 @@</span>
-            <div className="flex gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-severity-must-fix"></span>
-              <span className="w-2.5 h-2.5 rounded-full bg-severity-suggestion"></span>
-            </div>
-          </div>
-          <div className="overflow-x-auto custom-scrollbar">
-            {renderDiffLines()}
-          </div>
-        </div>
+        {diffError && <p role="alert" className="p-4 border border-hairline rounded-lg text-severity-must-fix">{diffError.message}</p>}
+        {!diffFiles && !diffError && <p className="italic text-ink-muted">Loading the diff...</p>}
+        {diffFiles?.length === 0 && <p className="italic text-ink-muted">This pull request changes no files.</p>}
+        {diffFiles?.map((file) => (
+          <DiffFileView
+            key={file.path}
+            file={file}
+            comments={comments}
+            hoveredLine={hoveredLine}
+            hoveredCommentId={hoveredCommentId}
+            setHoveredLine={setHoveredLine}
+          />
+        ))}
       </main>
 
       {/* Right Panel: Marginalia Comments Gutter */}
@@ -191,7 +141,7 @@ export const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
         ) : (
           <div className="space-y-6">
             {comments.map((comment) => {
-              const isCommentHovered = hoveredCommentId === comment.id || hoveredLineNum === comment.line;
+              const isCommentHovered = hoveredCommentId === comment.id || hoveredLine === lineKey(comment.path, comment.side, comment.line);
               return (
                 <div 
                   key={comment.id}
@@ -208,7 +158,7 @@ export const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
                         {comment.severity}
                       </span>
                     </div>
-                    <span className="font-code-md text-[10px] text-ink-muted bg-surface-container px-1.5 py-0.5 rounded">Line {comment.line}</span>
+                    <span className="font-code-md text-[10px] text-ink-muted bg-surface-container px-1.5 py-0.5 rounded"title={comment.path}>{comment.path.split("/").pop()}:{comment.line}</span>
                   </div>
 
                   <p className="font-body-md text-sm text-ink-primary leading-relaxed mb-4">
@@ -219,7 +169,7 @@ export const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
                     <div className="bg-surface-container rounded p-3 mb-4 border border-hairline">
                       <div className="flex items-center justify-between mb-2 select-none border-b border-hairline/20 pb-1">
                         <span className="text-[9px] font-label-sm text-ink-muted uppercase">Suggested Change</span>
-                        <button className="text-primary font-bold text-[10px] hover:underline uppercase cursor-pointer">Apply</button>
+                        <button onClick={() => void navigator.clipboard.writeText(comment.patch!)} className="text-primary font-bold text-[10px] hover:underline uppercase cursor-pointer">Copy</button>
                       </div>
                       <code className="block font-code-md text-xs leading-snug overflow-x-auto whitespace-pre custom-scrollbar">
                         {highlightCode(comment.patch)}
