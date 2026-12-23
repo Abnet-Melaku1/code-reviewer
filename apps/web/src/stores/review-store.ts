@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import type { DiffFile } from "@codereviewer/shared";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   type Convention,
@@ -9,6 +10,7 @@ import {
   toggleConventionActive,
   createConvention,
   fetchPRs,
+  fetchDiff,
   fetchReviews,
   rerunReview,
   createReview,
@@ -19,7 +21,7 @@ export function useReviewStore(activeRepoId: number) {
   const queryClient = useQueryClient();
   const [selectedPrId, setSelectedPrId] = useState<number | null>(null);
   const [hoveredCommentId, setHoveredCommentId] = useState<number | null>(null);
-  const [hoveredLineNum, setHoveredLineNum] = useState<number | null>(null);
+  const [hoveredLine, setHoveredLine] = useState<string | null>(null);
   const [newConventionText, setNewConventionText] = useState(
     "Avoid using default exports for components to keep IDE imports predictable."
   );
@@ -37,6 +39,17 @@ export function useReviewStore(activeRepoId: number) {
     queryKey: ["prs", activeRepoId],
     queryFn: () => fetchPRs(activeRepoId),
     enabled: activeRepoId > 0,
+  });
+
+  const selectedPr = prs.find((p) => p.id === selectedPrId);
+
+  // Keyed by both commits, whose diff never changes, so it is only fetched again after a push.
+  const { data: diffFiles, error: diffError } = useQuery<DiffFile[]>({
+    queryKey: ["diff", selectedPrId, selectedPr?.base_sha, selectedPr?.head_sha],
+    queryFn: () => fetchDiff(selectedPrId!),
+    enabled: selectedPr !== undefined,
+    staleTime: Infinity,
+    retry: false,
   });
 
   // Query: Reviews for the selected PR
@@ -131,7 +144,7 @@ export function useReviewStore(activeRepoId: number) {
     onEnqueue();
 
     triggerReviewMutation.mutate(undefined, {
-      onError: (err: any) => {
+      onError: (err) => {
         setIsReviewing(false);
         onError(err.message);
       },
@@ -141,7 +154,6 @@ export function useReviewStore(activeRepoId: number) {
   // derived selectors
   const activeRepoConventions = conventions.filter((c) => c.repository_id === activeRepoId);
   const activeRepoPrs = prs.filter((p) => p.repository_id === activeRepoId);
-  const selectedPr = prs.find((p) => p.id === selectedPrId);
 
   return {
     conventions,
@@ -152,8 +164,10 @@ export function useReviewStore(activeRepoId: number) {
     setSelectedPrId,
     hoveredCommentId,
     setHoveredCommentId,
-    hoveredLineNum,
-    setHoveredLineNum,
+    hoveredLine,
+    setHoveredLine,
+    diffFiles,
+    diffError,
     newConventionText,
     setNewConventionText,
     isReviewing,

@@ -1,1 +1,0 @@
-# codereviewer.providers namespace package

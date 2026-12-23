@@ -1,1 +1,0 @@
-# codereviewer.reviewer namespace package

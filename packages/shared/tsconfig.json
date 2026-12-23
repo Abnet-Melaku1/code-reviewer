@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "strict": true, "noUncheckedIndexedAccess": true, "noImplicitReturns": true,
+    "target": "ES2022", "lib": ["ES2022", "DOM"], "module": "NodeNext", "moduleResolution": "NodeNext",
+    "isolatedModules": true, "skipLibCheck": true, "declaration": true, "outDir": "dist", "types": []
+  },
+  "include": ["src"]
+}

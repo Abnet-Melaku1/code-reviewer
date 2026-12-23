@@ -2,5 +2,9 @@
   "name": "codereviewer",
   "version": "0.0.0",
   "private": true,
-  "packageManager": "pnpm@10.20.0"
+  "packageManager": "pnpm@10.20.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "check": "pnpm -r typecheck && pnpm -r lint && pnpm -r test && pnpm -r build"
+  }
 }

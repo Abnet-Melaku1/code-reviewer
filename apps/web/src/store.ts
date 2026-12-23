@@ -1,11 +1,8 @@
-export interface Repository {
-  id: number;
-  owner: string;
-  name: string;
-  default_branch: string;
-  index_status: "pending" | "indexing" | "ready" | "error";
-  posting_enabled: boolean;
-}
+import { type DiffFile, parseDiff } from "@codereviewer/shared";
+import type * as api from "@codereviewer/shared";
+
+export type Repository = api.Repository;
+export type Review = api.Review;
 
 export interface Convention {
   id: number;
@@ -33,57 +30,20 @@ export interface ReviewComment {
   review_id: number;
   path: string;
   line: number;
+  side: "left" | "right";
   body: string;
   patch: string | null;
-  severity: "nit" | "suggestion" | "must-fix";
+  severity: "context" | "nit" | "suggestion" | "must-fix";
   citations: Array<{
-    type: "convention" | "chunk";
+    type: "convention" | "chunk" | "diff";
     name: string;
     description: string;
   }>;
 }
 
-export interface Review {
-  id: number;
-  pull_request_id: number;
-  status: "queued" | "running" | "completed" | "failed";
-  summary: string;
-  must_fix: number;
-  suggestions: number;
-  nits: number;
-  tokens_prompt?: number;
-  tokens_completion?: number;
-  cost_cents?: number;
-  latency_ms?: number;
-  model: string;
-}
-
-export const MOCK_DIFF = `diff --git a/guava/src/com/google/common/collect/CustomMultimap.java b/guava/src/com/google/common/collect/CustomMultimap.java
-index 1324ab2..98da24f 100644
---- a/guava/src/com/google/common/collect/CustomMultimap.java
-+++ b/guava/src/com/google/common/collect/CustomMultimap.java
-@@ -12,6 +12,12 @@ public class CustomMultimap<K, V> extends AbstractMultimap<K, V> {
-   private final Map<K, Collection<V>> map;
-
-   public CustomMultimap(Map<K, Collection<V>> map) {
-+    if (map == null) {
-+      throw new NullPointerException("map cannot be null");
-+    }
-     this.map = map;
-   }
-
-@@ -25,4 +31,8 @@ public class CustomMultimap<K, V> extends AbstractMultimap<K, V> {
-   public List<V> getValues(K key) {
--    List<V> list = new ArrayList<>();
--    for (V value : map.get(key)) {
--      list.add(value);
--    }
--    return list;
-+    return map.get(key).stream().collect(Collectors.toList());
-   }
- }`;
-
-const API_BASE = "http://localhost:8000/api/v1";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API_BASE = `${API_URL}/api/v1`;
+export const LIVE_EVENTS_URL = `${API_URL.replace(/^http/, "ws")}/ws`;
 
 export async function fetchRepos(): Promise<Repository[]> {
   const res = await fetch(`${API_BASE}/repositories`);
@@ -131,7 +91,7 @@ export async function fetchConventions(repoId: number): Promise<Convention[]> {
   const res = await fetch(`${API_BASE}/repositories/${repoId}/conventions`);
   if (!res.ok) throw new Error("Failed to fetch conventions");
   const data = await res.json();
-  return data.map((c: any) => ({
+  return data.map((c: api.Convention) => ({
     id: c.id,
     repository_id: repoId,
     name: c.title,
@@ -192,7 +152,7 @@ export async function fetchPRs(repoId: number): Promise<PullRequest[]> {
   const res = await fetch(`${API_BASE}/repositories/${repoId}/pulls`);
   if (!res.ok) throw new Error("Failed to fetch pulls");
   const data = await res.json();
-  return data.map((p: any) => ({
+  return data.map((p: api.PullRequest) => ({
     id: p.id,
     repository_id: repoId,
     number: p.number,
@@ -202,6 +162,15 @@ export async function fetchPRs(repoId: number): Promise<PullRequest[]> {
     base_sha: p.base_sha,
     state: p.state === "open" ? "open" : "closed",
   }));
+}
+
+export async function fetchDiff(prId: number): Promise<DiffFile[]> {
+  const res = await fetch(`${API_BASE}/pulls/${prId}/diff`);
+  if (!res.ok) {
+    const problem = await res.json().catch(() => null);
+    throw new Error(problem?.message ?? "The diff could not be loaded.");
+  }
+  return parseDiff(await res.text());
 }
 
 export async function fetchReviews(prId: number): Promise<Review[]> {
@@ -230,16 +199,17 @@ export async function fetchComments(reviewId: number): Promise<ReviewComment[]> 
   const res = await fetch(`${API_BASE}/reviews/${reviewId}/comments`);
   if (!res.ok) throw new Error("Failed to fetch comments");
   const data = await res.json();
-  return data.map((c: any) => ({
+  return data.map((c: api.ReviewComment) => ({
     id: c.id,
     review_id: reviewId,
     path: c.file_path,
     line: c.line,
+    side: c.side,
     body: c.body,
     patch: c.suggested_patch,
     severity: c.severity === "must_fix" ? "must-fix" : c.severity,
-    citations: (c.citations || []).map((cit: any) => {
-      const type = cit.kind === "code_chunk" ? "chunk" : "convention";
+    citations: c.citations.map((cit) => {
+      const type = cit.kind === "code_chunk" ? "chunk" : cit.kind === "convention" ? "convention" : "diff";
       let name = "";
       let description = "";
       if (cit.kind === "code_chunk") {
