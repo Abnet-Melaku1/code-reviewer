@@ -1,7 +1,7 @@
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { Redis } from 'ioredis';
+import { ClaudeLlm } from '../ai/claude.js';
 import { FakeEmbeddings, FakeLlm } from '../ai/fake.js';
-import { OpenAiEmbeddings, OpenAiLlm } from '../ai/openai.js';
 import type { EmbeddingsProvider, LlmProvider } from '../ai/types.js';
 import { VoyageEmbeddings } from '../ai/voyage.js';
 import { EventBus } from '../events/event-bus.js';
@@ -12,13 +12,14 @@ import { createQueueConnection, JobQueues } from './queues.js';
 import { DATABASE, ENV, REDIS } from './tokens.js';
 
 export function createEmbeddings(env: Env): EmbeddingsProvider {
-  if (env.EMBEDDINGS_PROVIDER === 'openai') return new OpenAiEmbeddings(env.OPENAI_API_KEY ?? '', env.EMBEDDINGS_MODEL);
   if (env.EMBEDDINGS_PROVIDER === 'voyage') return new VoyageEmbeddings(env.VOYAGE_API_KEY ?? '', env.EMBEDDINGS_MODEL);
   return new FakeEmbeddings();
 }
 
 export function createLlm(env: Env): LlmProvider {
-  return env.LLM_PROVIDER === 'openai' ? new OpenAiLlm(env.OPENAI_API_KEY ?? '', env.LLM_MODEL) : new FakeLlm();
+  if (env.LLM_PROVIDER === 'fake') return new FakeLlm();
+  // Without a key, the SDK looks for a sign-in made with `ant auth login`.
+  return new ClaudeLlm(env.LLM_MODEL, env.ANTHROPIC_API_KEY ? { apiKey: env.ANTHROPIC_API_KEY } : {});
 }
 
 @Global()

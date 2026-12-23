@@ -6,7 +6,7 @@ export interface Evidence {
   conventions: { id: number; title: string; description: string; exampleCode: string | null }[];
 }
 
-/** What the model must return. OpenAI's strict mode requires every field, so optional ones are nullable. */
+/** What the model must return. Optional fields are null rather than missing, so none is forgotten. */
 export const findingsSchema = z.object({
   comments: z.array(
     z.object({

@@ -17,7 +17,7 @@ conventions related to each change, and leaves comments that cite their evidence
 
 ## Stack
 
-NestJS · BullMQ + Redis · PostgreSQL + pgvector · Drizzle · Zod · Next.js · pnpm workspaces
+Claude · NestJS · BullMQ + Redis · PostgreSQL + pgvector · Drizzle · Zod · Next.js · pnpm workspaces
 
 | Path | Contents |
 | --- | --- |
@@ -43,8 +43,15 @@ pnpm --filter @codereviewer/api import-pr sindresorhus/ky#881   # load a public 
 ```
 
 Without keys, a stand-in model leaves clearly labelled demo notes. For real reviews, set
-`LLM_PROVIDER=openai`, `EMBEDDINGS_PROVIDER=openai` and `OPENAI_API_KEY` in `apps/api/.env`, then
-re-index the repository, because embeddings from different models cannot be compared.
+`LLM_PROVIDER=claude` in `apps/api/.env` and give it access:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+Related code is found by matching words until you set `EMBEDDINGS_PROVIDER=voyage` and
+`VOYAGE_API_KEY`. Re-index after changing it, because embeddings from different models cannot be
+compared:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/repositories/1/reindex    # rebuild the index of repository 1
