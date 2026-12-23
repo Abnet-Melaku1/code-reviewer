@@ -1,1 +1,0 @@
-# codereviewer.indexer namespace package
