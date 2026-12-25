@@ -66,6 +66,7 @@ export default function Page(): React.ReactElement {
         {activeTab === "repositories" && (
           <CodebaseKnowledge
             activeRepo={repoStore.activeRepo}
+            indexStats={repoStore.indexStats}
             activeRepoConventions={reviewStore.activeRepoConventions}
             toggleConvention={reviewStore.toggleConvention}
             togglePostingEnabled={repoStore.togglePostingEnabled}
@@ -115,6 +116,8 @@ export default function Page(): React.ReactElement {
             newConventionText={reviewStore.newConventionText}
             setNewConventionText={reviewStore.setNewConventionText}
             handleApplyConvention={reviewStore.handleApplyConvention}
+            conventions={reviewStore.activeRepoConventions}
+            repoName={repoStore.activeRepo?.name}
           />
         )}
 

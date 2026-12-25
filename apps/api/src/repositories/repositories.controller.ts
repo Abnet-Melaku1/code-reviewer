@@ -34,6 +34,11 @@ export class RepositoriesController {
     return this.repositories.reindex(id);
   }
 
+  @Get(':id/index')
+  indexStats(@Param('id', ParseIntPipe) id: number) {
+    return this.repositories.indexStats(id);
+  }
+
   @Get(':id/conventions')
   listConventions(@Param('id', ParseIntPipe) id: number) {
     return this.repositories.listConventions(id);

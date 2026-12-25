@@ -3,16 +3,25 @@ import type * as api from "@codereviewer/shared";
 
 export type Repository = api.Repository;
 export type Review = api.Review;
+export type IndexStats = api.IndexStats;
 
 export interface Convention {
   id: number;
   repository_id: number;
   name: string;
   description: string;
-  severity: "nit" | "suggestion" | "must-fix";
-  confidence: number;
+  source: api.Convention["source"];
   is_active: boolean;
 }
+
+const toConvention = (repoId: number, c: api.Convention): Convention => ({
+  id: c.id,
+  repository_id: repoId,
+  name: c.title,
+  description: c.description,
+  source: c.source,
+  is_active: c.active,
+});
 
 export interface PullRequest {
   id: number;
@@ -87,19 +96,17 @@ export async function reindexRepo(id: number): Promise<void> {
   if (!res.ok) throw new Error("Failed to trigger re-index");
 }
 
+export async function fetchIndexStats(repoId: number): Promise<IndexStats> {
+  const res = await fetch(`${API_BASE}/repositories/${repoId}/index`);
+  if (!res.ok) throw new Error("Failed to fetch index statistics");
+  return res.json();
+}
+
 export async function fetchConventions(repoId: number): Promise<Convention[]> {
   const res = await fetch(`${API_BASE}/repositories/${repoId}/conventions`);
   if (!res.ok) throw new Error("Failed to fetch conventions");
   const data = await res.json();
-  return data.map((c: api.Convention) => ({
-    id: c.id,
-    repository_id: repoId,
-    name: c.title,
-    description: c.description,
-    severity: "suggestion",
-    confidence: c.confidence,
-    is_active: c.active,
-  }));
+  return data.map((c: api.Convention) => toConvention(repoId, c));
 }
 
 export async function createConvention(
@@ -113,16 +120,7 @@ export async function createConvention(
     body: JSON.stringify({ title, description }),
   });
   if (!res.ok) throw new Error("Failed to create convention");
-  const c = await res.json();
-  return {
-    id: c.id,
-    repository_id: repoId,
-    name: c.title,
-    description: c.description,
-    severity: "suggestion",
-    confidence: c.confidence,
-    is_active: c.active,
-  };
+  return toConvention(repoId, await res.json());
 }
 
 export async function toggleConventionActive(
@@ -136,16 +134,7 @@ export async function toggleConventionActive(
     body: JSON.stringify({ active }),
   });
   if (!res.ok) throw new Error("Failed to update convention");
-  const c = await res.json();
-  return {
-    id: c.id,
-    repository_id: repoId,
-    name: c.title,
-    description: c.description,
-    severity: "suggestion",
-    confidence: c.confidence,
-    is_active: c.active,
-  };
+  return toConvention(repoId, await res.json());
 }
 
 export async function fetchPRs(repoId: number): Promise<PullRequest[]> {

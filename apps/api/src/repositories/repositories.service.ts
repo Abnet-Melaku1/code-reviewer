@@ -1,10 +1,10 @@
-import type { Convention, createConventionSchema, createRepositorySchema, Repository } from '@codereviewer/shared';
+import type { Convention, createConventionSchema, createRepositorySchema, IndexStats, Repository } from '@codereviewer/shared';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Database } from '../core/database.js';
 import { JobQueues } from '../core/queues.js';
-import { type ConventionRow, conventions, repositories, type RepositoryRow } from '../core/schema.js';
+import { type ConventionRow, conventions, indexedFiles, repositories, type RepositoryRow } from '../core/schema.js';
 import { DATABASE } from '../core/tokens.js';
 
 const toRepository = (row: RepositoryRow): Repository => ({
@@ -56,6 +56,22 @@ export class RepositoriesService {
     await this.get(id);
     await this.queues.enqueueIndex({ repositoryId: id, full: true });
     return { status: 'enqueued' };
+  }
+
+  async indexStats(id: number): Promise<IndexStats> {
+    await this.get(id);
+    const files = sql<number>`count(*)`.mapWith(Number);
+    const rows = await this.db
+      .select({ language: indexedFiles.language, files, chunks: sql<number>`sum(${indexedFiles.chunkCount})`.mapWith(Number) })
+      .from(indexedFiles)
+      .where(eq(indexedFiles.repositoryId, id))
+      .groupBy(indexedFiles.language)
+      .orderBy(desc(files), asc(indexedFiles.language));
+    return {
+      files: rows.reduce((sum, row) => sum + row.files, 0),
+      chunks: rows.reduce((sum, row) => sum + row.chunks, 0),
+      languages: rows.map(({ language, files }) => ({ language, files })),
+    };
   }
 
   async listConventions(repositoryId: number): Promise<Convention[]> {

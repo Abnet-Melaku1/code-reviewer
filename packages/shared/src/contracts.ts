@@ -27,6 +27,13 @@ export const repositorySchema = z.object({
 });
 export type Repository = z.infer<typeof repositorySchema>;
 
+export const indexStatsSchema = z.object({
+  files: count,
+  chunks: count,
+  languages: z.array(z.object({ language: z.string(), files: count })),
+});
+export type IndexStats = z.infer<typeof indexStatsSchema>;
+
 export const pullRequestSchema = z.object({
   id,
   number: id,

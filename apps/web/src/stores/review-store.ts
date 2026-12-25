@@ -22,9 +22,7 @@ export function useReviewStore(activeRepoId: number) {
   const [selectedPrId, setSelectedPrId] = useState<number | null>(null);
   const [hoveredCommentId, setHoveredCommentId] = useState<number | null>(null);
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
-  const [newConventionText, setNewConventionText] = useState(
-    "Avoid using default exports for components to keep IDE imports predictable."
-  );
+  const [newConventionText, setNewConventionText] = useState("");
   const [isReviewing, setIsReviewing] = useState(false);
 
   // Query: Conventions

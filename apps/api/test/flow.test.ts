@@ -244,6 +244,9 @@ describe('indexing', () => {
       expect(before.map((f) => f.path).sort()).toEqual(['a.ts', 'b.py']);
       expect((await db.select().from(repositories))[0]).toMatchObject({ indexStatus: 'ready', indexedCommitSha: git('rev-parse', 'HEAD').toString().trim() });
 
+      const stats = await call('GET', `/repositories/${repositoryId}/index`);
+      expect(stats.body).toEqual({ files: 2, chunks: 2, languages: [{ language: 'python', files: 1 }, { language: 'typescript', files: 1 }] });
+
       writeFileSync(join(origin, 'a.ts'), 'export function evaluate(input: number) {\n  return input;\n}\n');
       git('rm', '-q', 'b.py');
       git('commit', '-qam', 'two');
