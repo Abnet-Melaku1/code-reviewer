@@ -64,9 +64,34 @@ pnpm check                                          # types, lint, unit tests an
 pnpm --filter @codereviewer/api test:integration    # real Postgres and Redis, needs Docker
 ```
 
+## Review quality
+
+Measured on 10 public changes that each introduced a known bug, fixed later by the same project.
+Claude Haiku 5.5 reviewed all ten for about $0.08.
+
+| | Result |
+| --- | --- |
+| Known bugs caught | 5 of 10 |
+| Comments that were correct | 26 of 40 |
+| False alarms | 14 of 40 |
+
+One correct comment describes a second bug in sqlglot that the project's later fix does not cover: with
+the Teradata dialect, `UPPER(title)` no longer parses. It was still there on 25 December 2026.
+
+Read the numbers with care. Ten cases is a small sample, the code is public so the model may have seen
+it, and 12 of the 26 correct comments come from one untidy pull request. The verdicts were made by
+Claude Opus 5.6, by reading or running the code; the reason for each is in
+[`latest.json`](apps/api/eval/results/latest.json).
+
+```bash
+pnpm --filter @codereviewer/api eval:report    # print the saved result, free
+pnpm --filter @codereviewer/api eval           # rehearse without calling Claude, free, needs Docker
+pnpm --filter @codereviewer/api eval --paid    # review again; costs money and replaces the saved result
+```
+
 ## Current limits
 
 - There are no user accounts, so the API only listens on your own machine. Do not expose it.
 - Python, TypeScript and JavaScript are split by symbol. Go, Rust and Java use fixed windows.
 - Conventions are written by you; they are not learned from the code yet.
-- Review quality has not been measured against a set of real pull requests yet.
+- Each part of a diff is reviewed on its own, so a cause in one file and its effect in another can be missed.
