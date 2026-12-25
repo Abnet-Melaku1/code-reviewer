@@ -15,18 +15,17 @@ const envSchema = z
     GITHUB_APP_ID: optional,
     GITHUB_PRIVATE_KEY: optional,
 
-    LLM_PROVIDER: z.enum(['fake', 'openai']).default('fake'),
-    LLM_MODEL: z.string().default('gpt-4o'),
-    EMBEDDINGS_PROVIDER: z.enum(['fake', 'openai', 'voyage']).default('fake'),
+    LLM_PROVIDER: z.enum(['fake', 'claude']).default('fake'),
+    LLM_MODEL: z.string().default('claude-haiku-5-5'),
+    EMBEDDINGS_PROVIDER: z.enum(['fake', 'voyage']).default('fake'),
     EMBEDDINGS_MODEL: optional,
-    OPENAI_API_KEY: optional,
+    ANTHROPIC_API_KEY: optional,
     VOYAGE_API_KEY: optional,
   })
   .superRefine((env, ctx) => {
     const require = (needed: boolean, key: keyof typeof env) => {
       if (needed && !env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required by the other settings' });
     };
-    require(env.LLM_PROVIDER === 'openai' || env.EMBEDDINGS_PROVIDER === 'openai', 'OPENAI_API_KEY');
     require(env.EMBEDDINGS_PROVIDER === 'voyage', 'VOYAGE_API_KEY');
     require(env.GITHUB_APP_ID !== undefined, 'GITHUB_PRIVATE_KEY');
     require(env.GITHUB_PRIVATE_KEY !== undefined, 'GITHUB_APP_ID');

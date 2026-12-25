@@ -1,7 +1,7 @@
 import { parseDiff } from '@codereviewer/shared';
 import { describe, expect, it } from 'vitest';
 import { groundFindings } from './grounding.js';
-import { buildPrompt, type Evidence, type Finding, renderHunk } from './prompt.js';
+import { buildPrompt, type Evidence, type Finding, renderHunk, surroundingCode } from './prompt.js';
 import { summarize } from './review-runner.js';
 import { toGitHubComment } from './reviews.service.js';
 
@@ -47,9 +47,16 @@ describe('groundFindings', () => {
 
 it('shows the model the same line numbers that comments use', () => {
   expect(renderHunk(hunk).split('\n').slice(0, 3)).toEqual(['   10  public class Multimap {', '   11 -  // old', '   11 +  if (map == null) {']);
-  const prompt = buildPrompt('Multimap.java', hunk, evidence);
+  const prompt = buildPrompt('Multimap.java', hunk, '    9  package a;', evidence);
   expect(prompt).toContain('[chunk 10] Other.java:5-7');
   expect(prompt).toContain('[convention 20] Use Preconditions');
+  expect(prompt).toContain('Surrounding code after the change:\n    9  package a;');
+});
+
+it('shows the code around a hunk with its real line numbers', () => {
+  const file = Array.from({ length: 200 }, (_, index) => `line ${index + 1}`).join('\n');
+  const shown = surroundingCode(file, hunk).split('\n');
+  expect([shown[0], shown.at(-1)]).toEqual(['    1  line 1', '   64  line 64']);
 });
 
 it('summarises honestly', () => {

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { type Repository, fetchRepos, createRepo, updateRepoPosting } from "../store";
+import { type IndexStats, type Repository, fetchIndexStats, fetchRepos, createRepo, updateRepoPosting } from "../store";
 
 export function useRepoStore() {
   const queryClient = useQueryClient();
@@ -72,7 +72,15 @@ export function useRepoStore() {
 
   const activeRepo = repos.find((r) => r.id === activeRepoId) || repos[0];
 
+  // The key starts with "repositories", so it is refreshed together with them when indexing finishes.
+  const { data: indexStats } = useQuery<IndexStats>({
+    queryKey: ["repositories", activeRepoId, "index"],
+    queryFn: () => fetchIndexStats(activeRepoId),
+    enabled: activeRepoId > 0,
+  });
+
   return {
+    indexStats,
     repos,
     activeRepoId,
     setActiveRepoId,

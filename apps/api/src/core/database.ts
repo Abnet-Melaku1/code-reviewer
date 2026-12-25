@@ -6,7 +6,8 @@ import pg from 'pg';
 export type Database = NodePgDatabase & { $client: pg.Pool };
 
 export function createDatabase(url: string): Database {
-  return drizzle(new pg.Pool({ connectionString: url }));
+  // Searches filter by file. Without this, pgvector filters after picking the nearest rows and may return too few.
+  return drizzle(new pg.Pool({ connectionString: url, options: '-c hnsw.iterative_scan=strict_order' }));
 }
 
 export async function runMigrations(db: Database): Promise<void> {

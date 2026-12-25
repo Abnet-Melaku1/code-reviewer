@@ -35,7 +35,7 @@ let app: NestExpressApplication;
 let db: Database;
 let url: string;
 let runner: ReviewRunner;
-const github = { canWrite: true, getDiff: vi.fn(), createReview: vi.fn(), installationToken: async () => undefined };
+const github = { canWrite: true, getDiff: vi.fn(), getFile: vi.fn(), getFileShas: vi.fn(), createReview: vi.fn(), installationToken: async () => undefined };
 const queues = { enqueueIndex: vi.fn(), enqueueReview: vi.fn(), close: async () => {} };
 const complete = vi.fn();
 
@@ -76,6 +76,8 @@ beforeEach(async () => {
   vi.clearAllMocks();
   github.canWrite = true;
   github.getDiff.mockResolvedValue(DIFF);
+  github.getFile.mockResolvedValue('export const a = 1;\nexport const b = eval("2");\n');
+  github.getFileShas.mockResolvedValue(new Map());
   github.createReview.mockResolvedValue(1);
   complete.mockResolvedValue({ value: { comments: [comment(2)] }, tokensIn: 10, tokensOut: 5 });
   await db.delete(repositories);
@@ -208,10 +210,27 @@ describe('webhooks', () => {
 
 describe('repositories', () => {
   it('validates input and refuses duplicates', async () => {
-    const input = { github_installation_id: 1, owner: 'acme', name: 'shop' };
+    const input = { owner: 'acme', name: 'shop' };
     expect((await call('POST', '/repositories', input)).status).toBe(201);
     expect((await call('POST', '/repositories', input)).status).toBe(400);
     expect((await call('POST', '/repositories', { ...input, owner: '../evil' })).status).toBe(400);
+  });
+
+  it('learns the installation number from GitHub, never from the browser', async () => {
+    const input = { owner: 'acme', name: 'shop' };
+    expect((await call('POST', '/repositories', { ...input, github_installation_id: 9 })).status).toBe(400);
+    const { body: added } = await call<{ id: number }>('POST', '/repositories', input);
+    expect(added).toMatchObject({ github_installation_id: null });
+
+    const [pull] = await db.insert(pullRequests).values({ repositoryId: added.id, number: 7, headSha: HEAD, baseSha: BASE, title: 'Add b', author: 'dev' }).returning();
+    const { body: review } = await call<Review>('POST', `/pulls/${pull!.id}/reviews`);
+    await runner.run({ reviewId: review.id });
+    await call('PATCH', `/repositories/${added.id}`, { posting_enabled: true });
+    expect((await call('POST', `/reviews/${review.id}/post`)).status).toBe(409);
+
+    await webhook('installation', { action: 'created', installation: { id: 5 }, repositories: [{ full_name: 'acme/shop' }] });
+    expect((await call('GET', `/repositories/${added.id}`)).body).toMatchObject({ github_installation_id: 5 });
+    expect((await call('POST', `/reviews/${review.id}/post`)).status).toBe(200);
   });
 
   it('cannot change a convention through another repository', async () => {
@@ -242,6 +261,9 @@ describe('indexing', () => {
       expect(before.map((f) => f.path).sort()).toEqual(['a.ts', 'b.py']);
       expect((await db.select().from(repositories))[0]).toMatchObject({ indexStatus: 'ready', indexedCommitSha: git('rev-parse', 'HEAD').toString().trim() });
 
+      const stats = await call('GET', `/repositories/${repositoryId}/index`);
+      expect(stats.body).toEqual({ files: 2, chunks: 2, languages: [{ language: 'python', files: 1 }, { language: 'typescript', files: 1 }] });
+
       writeFileSync(join(origin, 'a.ts'), 'export function evaluate(input: number) {\n  return input;\n}\n');
       git('rm', '-q', 'b.py');
       git('commit', '-qam', 'two');
@@ -256,6 +278,12 @@ describe('indexing', () => {
       const [chunk] = await db.select().from(codeChunks);
       complete.mockResolvedValue({ value: { comments: [{ ...comment(2), chunk_ids: [chunk!.id, 424242] }] }, tokensIn: 0, tokensOut: 0 });
       const { body } = await call<Review>('POST', `/pulls/${pullId}/reviews`);
+      // The reviewed commit has another version of this file, so the indexed one must not be shown.
+      github.getFileShas.mockResolvedValue(new Map([['a.ts', 'other']]));
+      await runner.run({ reviewId: body.id });
+      expect(complete.mock.calls[0]?.[0].user).not.toContain('evaluate(input: number)');
+      complete.mockClear();
+      github.getFileShas.mockResolvedValue(new Map([['a.ts', git('rev-parse', 'HEAD:a.ts').toString().trim()]]));
       await runner.run({ reviewId: body.id });
       expect(complete.mock.calls[0]?.[0].user).toContain('evaluate(input: number)');
       expect((await db.select().from(citations)).map((c) => [c.kind, c.codeChunkId])).toEqual([['diff_hunk', null], ['code_chunk', chunk!.id]]);
@@ -263,6 +291,11 @@ describe('indexing', () => {
       rmSync(origin, { recursive: true, force: true, maxRetries: 3 });
     }
   });
+});
+
+it('says what is configured without revealing a secret', async () => {
+  const { body } = await call('GET', '/settings');
+  expect(body).toEqual({ review_model: null, semantic_search: false, webhook_secret_set: true, github_app_set: false });
 });
 
 it('streams progress to the browser', async () => {

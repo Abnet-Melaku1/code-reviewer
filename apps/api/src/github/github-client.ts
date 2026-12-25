@@ -2,6 +2,9 @@ import { SignJWT } from 'jose';
 import { createPrivateKey, type KeyObject } from 'node:crypto';
 import { z } from 'zod';
 
+/** Stored for a repository that was added by hand. GitHub's install event replaces it with the real number. */
+export const NOT_INSTALLED = 0;
+
 export interface RepositoryRef {
   owner: string;
   name: string;
@@ -24,6 +27,7 @@ export class GitHubError extends Error {
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 20_000;
 const tokenSchema = z.object({ token: z.string(), expires_at: z.coerce.date() });
+const treeSchema = z.object({ tree: z.array(z.object({ path: z.string(), type: z.string(), sha: z.string() })) });
 const pullSchema = z.object({
   number: z.number(),
   title: z.string(),
@@ -53,6 +57,18 @@ export class GitHubClient {
     return response.text();
   }
 
+  /** Git's content hash of every file in a commit, by path. GitHub leaves files out of extremely large repositories. */
+  async getFileShas(repo: RepositoryRef, commitSha: string): Promise<Map<string, string>> {
+    const { tree } = treeSchema.parse(await (await this.request(repo, `/git/trees/${commitSha}?recursive=1`)).json());
+    return new Map(tree.filter((entry) => entry.type === 'blob').map((entry) => [entry.path, entry.sha]));
+  }
+
+  async getFile(repo: RepositoryRef, path: string, commitSha: string): Promise<string> {
+    const encoded = path.split('/').map(encodeURIComponent).join('/');
+    const response = await this.request(repo, `/contents/${encoded}?ref=${commitSha}`, { accept: 'application/vnd.github.raw+json' });
+    return response.text();
+  }
+
   async getPullRequest(repo: RepositoryRef, number: number) {
     return pullSchema.parse(await (await this.request(repo, `/pulls/${number}`)).json());
   }
@@ -69,9 +85,9 @@ export class GitHubClient {
     return z.object({ id: z.number() }).parse(await response.json()).id;
   }
 
-  /** Undefined when no App is configured. */
+  /** Undefined when no App is configured or installed. Public repositories can still be read. */
   async installationToken(installationId: number): Promise<string | undefined> {
-    if (!this.key || !this.appId) return undefined;
+    if (!this.key || !this.appId || installationId === NOT_INSTALLED) return undefined;
     const cached = this.tokens.get(installationId);
     if (cached && cached.expiresAt.getTime() - Date.now() > 60_000) return cached.token;
 

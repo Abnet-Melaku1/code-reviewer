@@ -16,7 +16,8 @@ const count = z.number().int().nonnegative();
 
 export const repositorySchema = z.object({
   id,
-  github_installation_id: id,
+  /** Null until the GitHub App is installed on the repository. */
+  github_installation_id: id.nullable(),
   owner: z.string(),
   name: z.string(),
   default_branch: z.string(),
@@ -26,6 +27,23 @@ export const repositorySchema = z.object({
   posting_enabled: z.boolean(),
 });
 export type Repository = z.infer<typeof repositorySchema>;
+
+export const indexStatsSchema = z.object({
+  files: count,
+  chunks: count,
+  languages: z.array(z.object({ language: z.string(), files: count })),
+});
+export type IndexStats = z.infer<typeof indexStatsSchema>;
+
+/** What is configured on the server. Never the secrets themselves. */
+export const settingsSchema = z.object({
+  /** Null while the stand-in model writes demo notes. */
+  review_model: z.string().nullable(),
+  semantic_search: z.boolean(),
+  webhook_secret_set: z.boolean(),
+  github_app_set: z.boolean(),
+});
+export type Settings = z.infer<typeof settingsSchema>;
 
 export const pullRequestSchema = z.object({
   id,
@@ -93,7 +111,6 @@ const githubRepoName = z
   .refine((name) => name !== '.' && name !== '..');
 
 export const createRepositorySchema = z.strictObject({
-  github_installation_id: id,
   owner: githubOwner,
   name: githubRepoName,
   default_branch: z.string().trim().min(1).max(255).default('main'),

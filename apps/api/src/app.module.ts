@@ -9,6 +9,7 @@ import { RepositoriesController } from './repositories/repositories.controller.j
 import { RepositoriesService } from './repositories/repositories.service.js';
 import { ReviewsController } from './reviews/reviews.controller.js';
 import { ReviewsService } from './reviews/reviews.service.js';
+import { SettingsController } from './settings.controller.js';
 import { WebhooksController } from './webhooks/webhooks.controller.js';
 import { WebhooksService } from './webhooks/webhooks.service.js';
 
@@ -28,7 +29,7 @@ class HealthController {
 
 @Module({
   imports: [CoreModule],
-  controllers: [HealthController, RepositoriesController, ReviewsController, WebhooksController],
+  controllers: [HealthController, RepositoriesController, ReviewsController, SettingsController, WebhooksController],
   providers: [RepositoriesService, ReviewsService, WebhooksService, EventsGateway],
 })
 export class AppModule {}
