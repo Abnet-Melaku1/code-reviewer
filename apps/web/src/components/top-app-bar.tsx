@@ -62,15 +62,10 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
         <button 
           onClick={() => handleTabClick("settings")} 
           className={`material-symbols-outlined text-ink-muted p-2 rounded-full hover:bg-surface-container transition-all cursor-pointer ${activeTab === "settings" ? "text-primary bg-surface-container font-bold" : ""}`}
-          title="Webhook settings"
+          title="Settings"
         >
           settings
         </button>
-        <img 
-          className="w-8 h-8 rounded-full border border-hairline object-cover select-none" 
-          alt="Engineer Headshot"
-          src="https://lh3.googleusercontent.com/aida-public/AB6AXuAeC6bssh9-2tU6zhdHrIESP2z2hCGts-hrG_uVLW8WvYsER87ZxSyOZcEaI2xAdaXsC5dRk8xvMsdbhN9GVTNiwBs8lNcnIeiWq0rHj1xovS9Iznn2SKXLvRf7350UGPdmO-5fnO7MQwjeUeMZhogCOmQcGboiNI5vyGMTGdUkwVAI9eHyK1faIVcPXfNLG98E5PFgbVSqMcWgXS5ncbqTwtx-dgivrgGZBGZoQBaxjFjnoYG8lnrzZIph-QDwT7oTZDnfffeFYgc"
-        />
       </div>
     </nav>
   );
