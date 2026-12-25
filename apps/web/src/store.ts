@@ -4,6 +4,7 @@ import type * as api from "@codereviewer/shared";
 export type Repository = api.Repository;
 export type Review = api.Review;
 export type IndexStats = api.IndexStats;
+export type Settings = api.Settings;
 
 export interface Convention {
   id: number;
@@ -52,7 +53,14 @@ export interface ReviewComment {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const API_BASE = `${API_URL}/api/v1`;
+export const WEBHOOK_URL = `${API_URL}/webhooks/github`;
 export const LIVE_EVENTS_URL = `${API_URL.replace(/^http/, "ws")}/ws`;
+
+export async function fetchSettings(): Promise<Settings> {
+  const res = await fetch(`${API_BASE}/settings`);
+  if (!res.ok) throw new Error("The settings could not be loaded.");
+  return res.json();
+}
 
 export async function fetchRepos(): Promise<Repository[]> {
   const res = await fetch(`${API_BASE}/repositories`);

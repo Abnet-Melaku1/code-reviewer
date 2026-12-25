@@ -34,6 +34,16 @@ export const indexStatsSchema = z.object({
 });
 export type IndexStats = z.infer<typeof indexStatsSchema>;
 
+/** What is configured on the server. Never the secrets themselves. */
+export const settingsSchema = z.object({
+  /** Null while the stand-in model writes demo notes. */
+  review_model: z.string().nullable(),
+  semantic_search: z.boolean(),
+  webhook_secret_set: z.boolean(),
+  github_app_set: z.boolean(),
+});
+export type Settings = z.infer<typeof settingsSchema>;
+
 export const pullRequestSchema = z.object({
   id,
   number: id,

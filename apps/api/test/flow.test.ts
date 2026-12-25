@@ -276,6 +276,11 @@ describe('indexing', () => {
   });
 });
 
+it('says what is configured without revealing a secret', async () => {
+  const { body } = await call('GET', '/settings');
+  expect(body).toEqual({ review_model: null, semantic_search: false, webhook_secret_set: true, github_app_set: false });
+});
+
 it('streams progress to the browser', async () => {
   const socket = new WebSocket(`${url.replace('http', 'ws')}/ws`);
   await new Promise((resolve, reject) => socket.once('open', resolve).once('error', reject));
