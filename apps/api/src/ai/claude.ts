@@ -22,8 +22,8 @@ export class ClaudeLlm implements LlmProvider {
       messages: [{ role: 'user', content: request.user }],
       output_config: { effort: 'medium', format: betaZodOutputFormat(request.schema) },
       // Security code can trip a safety check by mistake; another Claude model then answers instead.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      // Haiku has no such fallback, so there a declined request fails the review.
+      ...(this.model.startsWith('claude-haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
     });
     // Anything else is a refusal or an answer that was cut short, which must not pass as "no findings".
     if (response.stop_reason !== 'end_turn' || response.parsed_output === null) {

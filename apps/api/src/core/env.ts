@@ -16,7 +16,7 @@ const envSchema = z
     GITHUB_PRIVATE_KEY: optional,
 
     LLM_PROVIDER: z.enum(['fake', 'claude']).default('fake'),
-    LLM_MODEL: z.string().default('claude-opus-5-6'),
+    LLM_MODEL: z.string().default('claude-haiku-5-5'),
     EMBEDDINGS_PROVIDER: z.enum(['fake', 'voyage']).default('fake'),
     EMBEDDINGS_MODEL: optional,
     ANTHROPIC_API_KEY: optional,
