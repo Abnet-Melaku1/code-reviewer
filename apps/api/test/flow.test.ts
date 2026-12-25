@@ -35,7 +35,7 @@ let app: NestExpressApplication;
 let db: Database;
 let url: string;
 let runner: ReviewRunner;
-const github = { canWrite: true, getDiff: vi.fn(), createReview: vi.fn(), installationToken: async () => undefined };
+const github = { canWrite: true, getDiff: vi.fn(), getFile: vi.fn(), getFileShas: vi.fn(), createReview: vi.fn(), installationToken: async () => undefined };
 const queues = { enqueueIndex: vi.fn(), enqueueReview: vi.fn(), close: async () => {} };
 const complete = vi.fn();
 
@@ -76,6 +76,8 @@ beforeEach(async () => {
   vi.clearAllMocks();
   github.canWrite = true;
   github.getDiff.mockResolvedValue(DIFF);
+  github.getFile.mockResolvedValue('export const a = 1;\nexport const b = eval("2");\n');
+  github.getFileShas.mockResolvedValue(new Map());
   github.createReview.mockResolvedValue(1);
   complete.mockResolvedValue({ value: { comments: [comment(2)] }, tokensIn: 10, tokensOut: 5 });
   await db.delete(repositories);
@@ -256,6 +258,12 @@ describe('indexing', () => {
       const [chunk] = await db.select().from(codeChunks);
       complete.mockResolvedValue({ value: { comments: [{ ...comment(2), chunk_ids: [chunk!.id, 424242] }] }, tokensIn: 0, tokensOut: 0 });
       const { body } = await call<Review>('POST', `/pulls/${pullId}/reviews`);
+      // The reviewed commit has another version of this file, so the indexed one must not be shown.
+      github.getFileShas.mockResolvedValue(new Map([['a.ts', 'other']]));
+      await runner.run({ reviewId: body.id });
+      expect(complete.mock.calls[0]?.[0].user).not.toContain('evaluate(input: number)');
+      complete.mockClear();
+      github.getFileShas.mockResolvedValue(new Map([['a.ts', git('rev-parse', 'HEAD:a.ts').toString().trim()]]));
       await runner.run({ reviewId: body.id });
       expect(complete.mock.calls[0]?.[0].user).toContain('evaluate(input: number)');
       expect((await db.select().from(citations)).map((c) => [c.kind, c.codeChunkId])).toEqual([['diff_hunk', null], ['code_chunk', chunk!.id]]);

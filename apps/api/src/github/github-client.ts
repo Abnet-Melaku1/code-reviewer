@@ -24,6 +24,7 @@ export class GitHubError extends Error {
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 20_000;
 const tokenSchema = z.object({ token: z.string(), expires_at: z.coerce.date() });
+const treeSchema = z.object({ tree: z.array(z.object({ path: z.string(), type: z.string(), sha: z.string() })) });
 const pullSchema = z.object({
   number: z.number(),
   title: z.string(),
@@ -50,6 +51,18 @@ export class GitHubClient {
   /** The changes between the merge base and the head, exactly as the pull request page shows them. */
   async getDiff(repo: RepositoryRef, baseSha: string, headSha: string): Promise<string> {
     const response = await this.request(repo, `/compare/${baseSha}...${headSha}`, { accept: 'application/vnd.github.diff' });
+    return response.text();
+  }
+
+  /** Git's content hash of every file in a commit, by path. GitHub leaves files out of extremely large repositories. */
+  async getFileShas(repo: RepositoryRef, commitSha: string): Promise<Map<string, string>> {
+    const { tree } = treeSchema.parse(await (await this.request(repo, `/git/trees/${commitSha}?recursive=1`)).json());
+    return new Map(tree.filter((entry) => entry.type === 'blob').map((entry) => [entry.path, entry.sha]));
+  }
+
+  async getFile(repo: RepositoryRef, path: string, commitSha: string): Promise<string> {
+    const encoded = path.split('/').map(encodeURIComponent).join('/');
+    const response = await this.request(repo, `/contents/${encoded}?ref=${commitSha}`, { accept: 'application/vnd.github.raw+json' });
     return response.text();
   }
 

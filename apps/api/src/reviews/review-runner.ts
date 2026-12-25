@@ -1,5 +1,5 @@
 import { type DiffHunk, parseDiff } from '@codereviewer/shared';
-import { and, cosineDistance, eq } from 'drizzle-orm';
+import { and, cosineDistance, eq, sql } from 'drizzle-orm';
 import type { EmbeddingsProvider, LlmProvider } from '../ai/types.js';
 import type { Database } from '../core/database.js';
 import type { ReviewJob } from '../core/queues.js';
@@ -7,7 +7,7 @@ import { citations, codeChunks, conventions, indexedFiles, pullRequests, reposit
 import type { EventBus } from '../events/event-bus.js';
 import type { GitHubClient } from '../github/github-client.js';
 import { type GroundedComment, groundFindings } from './grounding.js';
-import { buildPrompt, type Evidence, findingsSchema, SYSTEM_PROMPT } from './prompt.js';
+import { buildPrompt, type Evidence, findingsSchema, surroundingCode, SYSTEM_PROMPT } from './prompt.js';
 
 const CHUNKS_PER_HUNK = 5;
 const PARALLEL_HUNKS = 4;
@@ -23,7 +23,7 @@ interface Target {
 export class ReviewRunner {
   constructor(
     private readonly db: Database,
-    private readonly github: Pick<GitHubClient, 'getDiff'>,
+    private readonly github: Pick<GitHubClient, 'getDiff' | 'getFile' | 'getFileShas'>,
     private readonly embeddings: EmbeddingsProvider,
     private readonly llm: LlmProvider,
     private readonly events: EventBus,
@@ -54,6 +54,14 @@ export class ReviewRunner {
       .from(conventions)
       .where(and(eq(conventions.repositoryId, job.repository.id), eq(conventions.active, true)));
 
+    const currentFiles = await this.filesUnchangedIn(job.repository, job.review.headSha);
+    const contents = new Map<string, Promise<string>>();
+    const fileAtHead = (path: string) => {
+      const content = contents.get(path) ?? this.github.getFile(job.repository, path, job.review.headSha);
+      contents.set(path, content);
+      return content;
+    };
+
     const comments: GroundedComment[] = [];
     let tokensIn = 0;
     let tokensOut = 0;
@@ -63,8 +71,9 @@ export class ReviewRunner {
       const vectors = await this.embeddings.embed(batch.map(({ hunk }) => hunk.lines.map((line) => line.text).join('\n') || ' '), 'query');
       const results = await Promise.all(
         batch.map(async ({ path, hunk }, index) => {
-          const evidence: Evidence = { conventions: rules, chunks: await this.similarChunks(job.repository.id, vectors[index] ?? []) };
-          const result = await this.llm.complete({ system: SYSTEM_PROMPT, user: buildPrompt(path, hunk, evidence), schema: findingsSchema });
+          const evidence: Evidence = { conventions: rules, chunks: await this.similarChunks(currentFiles, vectors[index] ?? []) };
+          const surrounding = surroundingCode(await fileAtHead(path), hunk);
+          const result = await this.llm.complete({ system: SYSTEM_PROMPT, user: buildPrompt(path, hunk, surrounding, evidence), schema: findingsSchema });
           return { ...result, comments: groundFindings(path, hunk, evidence, result.value.comments) };
         }),
       );
@@ -106,7 +115,22 @@ export class ReviewRunner {
     await this.events.publish({ type: 'review.failed', review_id: reviewId, error: 'The review could not be completed.' });
   }
 
-  private similarChunks(repositoryId: number, vector: number[]): Promise<Evidence['chunks']> {
+  /**
+   * The index follows the default branch, which may be ahead of the reviewed commit or behind it.
+   * Only files that are identical in both may serve as evidence; others would describe different code.
+   */
+  private async filesUnchangedIn(repository: typeof repositories.$inferSelect, commitSha: string): Promise<number[]> {
+    const [shas, indexed] = await Promise.all([
+      this.github.getFileShas(repository, commitSha),
+      this.db
+        .select({ id: indexedFiles.id, path: indexedFiles.path, blobSha: indexedFiles.blobSha })
+        .from(indexedFiles)
+        .where(eq(indexedFiles.repositoryId, repository.id)),
+    ]);
+    return indexed.filter((file) => shas.get(file.path) === file.blobSha).map((file) => file.id);
+  }
+
+  private similarChunks(fileIds: number[], vector: number[]): Promise<Evidence['chunks']> {
     return this.db
       .select({
         id: codeChunks.id, path: indexedFiles.path, symbolName: codeChunks.symbolName,
@@ -114,7 +138,7 @@ export class ReviewRunner {
       })
       .from(codeChunks)
       .innerJoin(indexedFiles, eq(indexedFiles.id, codeChunks.indexedFileId))
-      .where(eq(indexedFiles.repositoryId, repositoryId))
+      .where(sql`${indexedFiles.id} = any(${sql.param(fileIds)}::bigint[])`)
       .orderBy(cosineDistance(codeChunks.embedding, vector))
       .limit(CHUNKS_PER_HUNK);
   }
