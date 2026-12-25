@@ -32,7 +32,7 @@ export interface PullRequest {
   author: string;
   head_sha: string;
   base_sha: string;
-  state: "open" | "closed";
+  state: api.PullRequest["state"];
 }
 
 export interface ReviewComment {
@@ -157,7 +157,7 @@ export async function fetchPRs(repoId: number): Promise<PullRequest[]> {
     author: p.author,
     head_sha: p.head_sha,
     base_sha: p.base_sha,
-    state: p.state === "open" ? "open" : "closed",
+    state: p.state,
   }));
 }
 

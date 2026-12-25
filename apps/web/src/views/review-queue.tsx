@@ -1,5 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { type PullRequest } from "../store";
+
+// A merged pull request is closed too, as on GitHub.
+const FILTERS = [
+  { label: "All", matches: () => true },
+  { label: "Open", matches: (pr: PullRequest) => pr.state === "open" },
+  { label: "Closed", matches: (pr: PullRequest) => pr.state !== "open" },
+];
 
 interface ReviewQueueProps {
   activeRepoPrs: PullRequest[];
@@ -10,6 +17,9 @@ export const ReviewQueue: React.FC<ReviewQueueProps> = ({
   activeRepoPrs,
   setSelectedPrId,
 }) => {
+  const [filter, setFilter] = useState(FILTERS[0]!);
+  const shown = activeRepoPrs.filter(filter.matches);
+
   return (
     <main className="flex-1 pt-8 pb-12 px-margin-page max-w-4xl mx-auto w-full">
       <header className="mb-12">
@@ -19,20 +29,27 @@ export const ReviewQueue: React.FC<ReviewQueueProps> = ({
 
       <div className="flex justify-between items-center mb-6 border-b border-hairline pb-4">
         <div className="flex gap-6">
-          <button className="font-label-sm text-label-sm text-primary font-bold uppercase tracking-wider border-b border-primary">All Active PRs</button>
-          <button className="font-label-sm text-label-sm text-ink-muted uppercase tracking-wider hover:text-primary">Open</button>
-          <button className="font-label-sm text-label-sm text-ink-muted uppercase tracking-wider hover:text-primary">Closed</button>
+          {FILTERS.map((option) => (
+            <button
+              key={option.label}
+              aria-pressed={option === filter}
+              onClick={() => setFilter(option)}
+              className={`font-label-sm text-label-sm uppercase tracking-wider cursor-pointer ${option === filter ? "text-primary font-bold border-b border-primary" : "text-ink-muted hover:text-primary"}`}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
-        <span className="font-label-sm text-xs text-ink-muted">{activeRepoPrs.length} manuscripts</span>
+        <span className="font-label-sm text-xs text-ink-muted">{shown.length} {shown.length === 1 ? "pull request" : "pull requests"}</span>
       </div>
 
-      {activeRepoPrs.length === 0 ? (
+      {shown.length === 0 ? (
         <div className="bg-surface-raised border border-hairline rounded-lg p-16 text-center text-ink-muted italic">
-          No pull requests registered for this repository. Trigger a webhook commit push to see pull requests here.
+          {activeRepoPrs.length === 0 ? "No pull requests yet." : `No ${filter.label.toLowerCase()} pull requests.`}
         </div>
       ) : (
         <div className="flex flex-col border border-hairline rounded-lg bg-surface-raised overflow-hidden divide-y divide-hairline">
-          {activeRepoPrs.map((pr) => (
+          {shown.map((pr) => (
             <div 
               key={pr.id} 
               className="p-6 hover:bg-surface-container-low cursor-pointer transition-all duration-150 flex items-start justify-between gap-6 group"
@@ -49,9 +66,6 @@ export const ReviewQueue: React.FC<ReviewQueueProps> = ({
                 <h3 className="font-headline-md text-base font-semibold text-ink-primary group-hover:text-primary transition-colors leading-tight mb-2 truncate">
                   {pr.title}
                 </h3>
-                <p className="font-body-md text-xs italic text-ink-muted">
-                  Active branch: <code className="bg-surface-container px-1.5 py-0.5 rounded text-[11px]">{pr.head_sha}</code>
-                </p>
               </div>
 
               <div className="flex flex-col items-end justify-between shrink-0 min-h-[50px]">
