@@ -5,5 +5,5 @@
     "types": ["node"], "experimentalDecorators": true, "isolatedModules": true, "skipLibCheck": true,
     "sourceMap": true, "outDir": "dist"
   },
-  "include": ["src", "test", "scripts", "*.config.ts"]
+  "include": ["src", "test", "eval", "scripts", "*.config.ts"]
 }

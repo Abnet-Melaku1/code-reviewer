@@ -1,0 +1,132 @@
+[
+  {
+    "id": "vue-trusted-html",
+    "repository": "vuejs/core",
+    "introduced_by": "https://github.com/vuejs/core/pull/13825",
+    "fixed_by": "https://github.com/vuejs/core/pull/16728",
+    "base_sha": "96ca3b02438fe78186b79c90e8636a3a3f43d29b",
+    "head_sha": "9bf6fa9325569a2c1cb8c798e5be6164432a9a43",
+    "bug": {
+      "path": "packages/runtime-vapor/src/dom/prop.ts",
+      "code": "value = value == null ? '' : unsafeToTrustedHTML(value)",
+      "description": "The value is wrapped before it is compared with the cached one. A trusted types policy returns a new object each time, so innerHTML is rewritten on every update."
+    }
+  },
+  {
+    "id": "sqlglot-title-lookahead",
+    "repository": "tobymao/sqlglot",
+    "introduced_by": "https://github.com/tobymao/sqlglot/pull/8974",
+    "fixed_by": "https://github.com/tobymao/sqlglot/pull/8976",
+    "base_sha": "774063800ff49f08a2f3ce459427e717878a66b6",
+    "head_sha": "f44529e974b6a3a21ac53a83eb8c5f269e7c9c81",
+    "bug": {
+      "path": "sqlglot/parsers/teradata.py",
+      "code": "and self._tokens[self._index + 2].text.upper() in {\"FORMAT\", \"TITLE\"}",
+      "description": "The lookahead takes a nested call such as COALESCE(TITLE(x), 'a') for a TITLE heading, and parsing fails."
+    }
+  },
+  {
+    "id": "lavalink-undefined-url",
+    "repository": "Cog-Creators/Red-Lavalink",
+    "introduced_by": "https://github.com/Cog-Creators/Red-Lavalink/pull/145",
+    "fixed_by": "https://github.com/Cog-Creators/Red-Lavalink/pull/147",
+    "base_sha": "1515b5ace87e1fa5ef326fef72b5c563e9d5dee1",
+    "head_sha": "d40c8ce22627dab18b709ec1838f63eff8fe603a",
+    "bug": {
+      "path": "lavalink/rest_api.py",
+      "code": "data[\"encodedquery\"] = url",
+      "description": "The variable url was removed but is still used, so load_tracks() raises NameError."
+    }
+  },
+  {
+    "id": "bitcash-exhausted-iterator",
+    "repository": "pybitcash/bitcash",
+    "introduced_by": "https://github.com/pybitcash/bitcash/pull/182",
+    "fixed_by": "https://github.com/pybitcash/bitcash/pull/188",
+    "base_sha": "94234ff86f0815557921c0412e24e58230b9ab90",
+    "head_sha": "e4b5d186b5b0b9759b6b90a9931c1eb874431f6d",
+    "bug": {
+      "path": "bitcash/transaction.py",
+      "code": "verify_destinations_network(outputs, leftover_address, network)",
+      "description": "The new check consumes outputs. If a caller passes a generator, no recipients are left and the whole balance goes back as change."
+    }
+  },
+  {
+    "id": "deeks-reversed-indexes",
+    "repository": "mrodrig/deeks",
+    "introduced_by": "https://github.com/mrodrig/deeks/pull/37",
+    "fixed_by": "https://github.com/mrodrig/deeks/pull/42",
+    "base_sha": "93baa1113fdc36ba9e02757c0da51f49875a12a6",
+    "head_sha": "7ec971f151755e0b611ff35f3580c59a012d0fcd",
+    "bug": {
+      "path": "src/deeks.ts",
+      "code": "result.push(elemPath);",
+      "description": "The array is walked backwards, but plain elements are added to the result at once, so they come out in reverse order."
+    }
+  },
+  {
+    "id": "mne-missing-multiline",
+    "repository": "mne-tools/mne-python",
+    "introduced_by": "https://github.com/mne-tools/mne-python/pull/14272",
+    "fixed_by": "https://github.com/mne-tools/mne-python/pull/14681",
+    "base_sha": "b9a76fb1519935bb728edc652184aaf276f71f04",
+    "head_sha": "06220f82939e8f8d47eae3b54e6b7905523abb0b",
+    "bug": {
+      "path": "doc/sphinxext/directive_formatting.py",
+      "code": "if re.search(r\"^\\s*\\.\\.\\s*[a-zA-Z\\-]+\\s*:\", source_concat) is None:",
+      "description": "The pattern is anchored with ^ but has no MULTILINE flag, so any text that does not start with a directive is skipped."
+    }
+  },
+  {
+    "id": "cockle-empty-prompt",
+    "repository": "jupyterlite/cockle",
+    "introduced_by": "https://github.com/jupyterlite/cockle/pull/395",
+    "fixed_by": "https://github.com/jupyterlite/cockle/pull/417",
+    "base_sha": "6b5db26e97161cc166dd4f608dcdd1bf39223582",
+    "head_sha": "60c1accdf47e7077a27e9472747694c6aa703875",
+    "bug": {
+      "path": "src/environment.ts",
+      "code": "(darkMode ? ansi.styleBoldGreen : ansi.styleGreen) +",
+      "description": "An empty prompt still gets colour codes, which adds invisible characters to the output."
+    }
+  },
+  {
+    "id": "florilegium-missing-pages",
+    "repository": "stevenlomon/florilegium",
+    "introduced_by": "https://github.com/stevenlomon/florilegium/pull/302",
+    "fixed_by": "https://github.com/stevenlomon/florilegium/pull/306",
+    "base_sha": "ebd23e370edbb793843e848f938f932c8ca2b231",
+    "head_sha": "abecd0ad08e13d04b3eff97590ad6e9db8170e5f",
+    "bug": {
+      "path": "src/lib/db/bookshelf.ts",
+      "code": "GREATEST(50, ROUND(b.page_count_exact / 50.0) * 50)",
+      "description": "GREATEST ignores NULL in Postgres, so a book with no page data is shown as having 50 pages."
+    }
+  },
+  {
+    "id": "resume-unbound-text",
+    "repository": "kismatkumari56/AI-Resume-Analyzer",
+    "introduced_by": "https://github.com/kismatkumari56/AI-Resume-Analyzer/pull/81",
+    "fixed_by": "https://github.com/kismatkumari56/AI-Resume-Analyzer/pull/112",
+    "base_sha": "21f75d63b52cc80d8c60d4cefdf82f68e3cb1f43",
+    "head_sha": "cc716d3a5123a4bbe6aa13ca377926ed93484b7f",
+    "bug": {
+      "path": "analyzer/resume_extractor.py",
+      "code": "    pages = []",
+      "description": "The variable text is no longer set, but the loop below still adds to it, so reading any PDF raises UnboundLocalError."
+    }
+  },
+  {
+    "id": "dart-duplicate-check",
+    "repository": "Dart-Code/Dart-Code",
+    "introduced_by": "https://github.com/Dart-Code/Dart-Code/commit/ee4d48592e362a16b70aa2d024e498c9de4a9db7",
+    "fixed_by": "https://github.com/Dart-Code/Dart-Code/pull/6610",
+    "base_sha": "c5e660fe3c846e54d62802bd666a328425b5579d",
+    "head_sha": "ee4d48592e362a16b70aa2d024e498c9de4a9db7",
+    "bug": {
+      "path": "src/extension/config.ts",
+      "code": "|| result?.workspaceValue !== undefined;",
+      "description": "workspaceValue is checked twice and workspaceFolderValue never, so a folder setting is ignored."
+    }
+  }
+]
