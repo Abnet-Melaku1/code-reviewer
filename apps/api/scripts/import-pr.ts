@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { createRepositorySchema } from '@codereviewer/shared';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module.js';
-import { GitHubClient } from '../src/github/github-client.js';
+import { GitHubClient, NOT_INSTALLED } from '../src/github/github-client.js';
 import { RepositoriesService } from '../src/repositories/repositories.service.js';
 import { ReviewsService } from '../src/reviews/reviews.service.js';
 import { WebhooksService } from '../src/webhooks/webhooks.service.js';
@@ -17,9 +17,9 @@ if (!owner || !name || !number) {
 const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] });
 try {
   const service = app.get(RepositoriesService);
-  const input = createRepositorySchema.parse({ github_installation_id: 1, owner, name });
+  const input = createRepositorySchema.parse({ owner, name });
   const repository = (await service.list()).find((r) => r.owner === owner && r.name === name) ?? (await service.create(input));
-  const pull = await app.get(GitHubClient).getPullRequest({ owner, name, githubInstallationId: repository.github_installation_id }, Number(number));
+  const pull = await app.get(GitHubClient).getPullRequest({ owner, name, githubInstallationId: repository.github_installation_id ?? NOT_INSTALLED }, Number(number));
   const row = await app.get(WebhooksService).savePullRequest(repository, {
     number: pull.number, title: pull.title, author: pull.user.login, headSha: pull.head.sha, baseSha: pull.base.sha,
     state: pull.merged ? 'merged' : pull.state,

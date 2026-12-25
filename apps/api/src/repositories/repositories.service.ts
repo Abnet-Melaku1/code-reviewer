@@ -6,9 +6,10 @@ import type { Database } from '../core/database.js';
 import { JobQueues } from '../core/queues.js';
 import { type ConventionRow, conventions, indexedFiles, repositories, type RepositoryRow } from '../core/schema.js';
 import { DATABASE } from '../core/tokens.js';
+import { NOT_INSTALLED } from '../github/github-client.js';
 
 const toRepository = (row: RepositoryRow): Repository => ({
-  id: row.id, github_installation_id: row.githubInstallationId, owner: row.owner, name: row.name, default_branch: row.defaultBranch,
+  id: row.id, github_installation_id: row.githubInstallationId === NOT_INSTALLED ? null : row.githubInstallationId, owner: row.owner, name: row.name, default_branch: row.defaultBranch,
   index_status: row.indexStatus, indexed_commit_sha: row.indexedCommitSha, last_indexed_at: row.lastIndexedAt?.toISOString() ?? null,
   posting_enabled: row.postingEnabled,
 });
@@ -38,7 +39,7 @@ export class RepositoriesService {
   async create(input: z.output<typeof createRepositorySchema>): Promise<Repository> {
     const [row] = await this.db
       .insert(repositories)
-      .values({ githubInstallationId: input.github_installation_id, owner: input.owner, name: input.name, defaultBranch: input.default_branch })
+      .values({ githubInstallationId: NOT_INSTALLED, owner: input.owner, name: input.name, defaultBranch: input.default_branch })
       .onConflictDoNothing()
       .returning();
     if (!row) throw new BadRequestException('Repository already registered');

@@ -210,10 +210,27 @@ describe('webhooks', () => {
 
 describe('repositories', () => {
   it('validates input and refuses duplicates', async () => {
-    const input = { github_installation_id: 1, owner: 'acme', name: 'shop' };
+    const input = { owner: 'acme', name: 'shop' };
     expect((await call('POST', '/repositories', input)).status).toBe(201);
     expect((await call('POST', '/repositories', input)).status).toBe(400);
     expect((await call('POST', '/repositories', { ...input, owner: '../evil' })).status).toBe(400);
+  });
+
+  it('learns the installation number from GitHub, never from the browser', async () => {
+    const input = { owner: 'acme', name: 'shop' };
+    expect((await call('POST', '/repositories', { ...input, github_installation_id: 9 })).status).toBe(400);
+    const { body: added } = await call<{ id: number }>('POST', '/repositories', input);
+    expect(added).toMatchObject({ github_installation_id: null });
+
+    const [pull] = await db.insert(pullRequests).values({ repositoryId: added.id, number: 7, headSha: HEAD, baseSha: BASE, title: 'Add b', author: 'dev' }).returning();
+    const { body: review } = await call<Review>('POST', `/pulls/${pull!.id}/reviews`);
+    await runner.run({ reviewId: review.id });
+    await call('PATCH', `/repositories/${added.id}`, { posting_enabled: true });
+    expect((await call('POST', `/reviews/${review.id}/post`)).status).toBe(409);
+
+    await webhook('installation', { action: 'created', installation: { id: 5 }, repositories: [{ full_name: 'acme/shop' }] });
+    expect((await call('GET', `/repositories/${added.id}`)).body).toMatchObject({ github_installation_id: 5 });
+    expect((await call('POST', `/reviews/${review.id}/post`)).status).toBe(200);
   });
 
   it('cannot change a convention through another repository', async () => {

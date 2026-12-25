@@ -77,7 +77,6 @@ export async function createRepo(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      github_installation_id: Math.floor(Math.random() * 100000) + 1,
       owner,
       name,
       default_branch,

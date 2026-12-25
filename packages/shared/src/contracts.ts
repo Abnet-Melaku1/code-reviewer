@@ -16,7 +16,8 @@ const count = z.number().int().nonnegative();
 
 export const repositorySchema = z.object({
   id,
-  github_installation_id: id,
+  /** Null until the GitHub App is installed on the repository. */
+  github_installation_id: id.nullable(),
   owner: z.string(),
   name: z.string(),
   default_branch: z.string(),
@@ -110,7 +111,6 @@ const githubRepoName = z
   .refine((name) => name !== '.' && name !== '..');
 
 export const createRepositorySchema = z.strictObject({
-  github_installation_id: id,
   owner: githubOwner,
   name: githubRepoName,
   default_branch: z.string().trim().min(1).max(255).default('main'),

@@ -7,7 +7,7 @@ import { JobQueues } from '../core/queues.js';
 import { citations, type PullRequestRow, pullRequests, repositories, reviewComments, type ReviewRow, reviews } from '../core/schema.js';
 import { DATABASE, ENV } from '../core/tokens.js';
 import { EventBus } from '../events/event-bus.js';
-import { GitHubClient, type NewReviewComment } from '../github/github-client.js';
+import { GitHubClient, type NewReviewComment, NOT_INSTALLED } from '../github/github-client.js';
 
 /** A run this old belongs to a worker that died without reporting back. */
 const ABANDONED_AFTER_MS = 30 * 60_000;
@@ -104,6 +104,7 @@ export class ReviewsService {
         .innerJoin(repositories, eq(repositories.id, pullRequests.repositoryId))
         .where(eq(pullRequests.id, review.pullRequestId));
       if (!target) throw new NotFoundException('Pull request not found');
+      if (target.repository.githubInstallationId === NOT_INSTALLED) throw new ConflictException('Install the GitHub App on this repository first.');
       if (!target.repository.postingEnabled) throw new ForbiddenException('Posting is disabled for this repository.');
       if (review.status !== 'completed') throw new ConflictException('The review has not completed.');
 

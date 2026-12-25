@@ -2,6 +2,9 @@ import { SignJWT } from 'jose';
 import { createPrivateKey, type KeyObject } from 'node:crypto';
 import { z } from 'zod';
 
+/** Stored for a repository that was added by hand. GitHub's install event replaces it with the real number. */
+export const NOT_INSTALLED = 0;
+
 export interface RepositoryRef {
   owner: string;
   name: string;
@@ -82,9 +85,9 @@ export class GitHubClient {
     return z.object({ id: z.number() }).parse(await response.json()).id;
   }
 
-  /** Undefined when no App is configured. */
+  /** Undefined when no App is configured or installed. Public repositories can still be read. */
   async installationToken(installationId: number): Promise<string | undefined> {
-    if (!this.key || !this.appId) return undefined;
+    if (!this.key || !this.appId || installationId === NOT_INSTALLED) return undefined;
     const cached = this.tokens.get(installationId);
     if (cached && cached.expiresAt.getTime() - Date.now() > 60_000) return cached.token;
 
