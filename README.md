@@ -67,21 +67,23 @@ pnpm --filter @codereviewer/api test:integration    # real Postgres and Redis, n
 ## Review quality
 
 Measured on 10 public changes that each introduced a known bug, fixed later by the same project.
-Claude Haiku 5.5 reviewed all ten for about $0.08.
+Claude Haiku 5.5 reviews all ten for about $0.08. After the first run, a generic starter rule was removed
+and the model was told to report only problems it can prove.
 
-| | Result |
-| --- | --- |
-| Known bugs caught | 5 of 10 |
-| Comments that were correct | 26 of 40 |
-| False alarms | 14 of 40 |
+| | First run | After the changes |
+| --- | --- | --- |
+| Known bugs caught | 5 of 10 | 6 of 10 |
+| Comments that were correct | 25 of 40 | 18 of 26 |
+| False alarms | 15 | 8 |
 
 One correct comment describes a second bug in sqlglot that the project's later fix does not cover: with
 the Teradata dialect, `UPPER(title)` no longer parses. It was still there on 25 December 2026.
 
-Read the numbers with care. Ten cases is a small sample, the code is public so the model may have seen
-it, and 12 of the 26 correct comments come from one untidy pull request. The verdicts were made by
-Claude Opus 5.6, by reading or running the code; the reason for each is in
-[`latest.json`](apps/api/eval/results/latest.json).
+Read the numbers with care. Ten cases is a small sample, and results vary between runs. The changes were
+made after seeing these same cases, so they may help less on other code. The code is public, so the model
+may have seen it, and 11 of the 18 correct comments come from one untidy pull request. The verdicts were
+made by Claude Opus 5.6, by reading or running the code. The reason for each is in the files for the
+[first](apps/api/eval/results/2026-12-25.json) and [latest](apps/api/eval/results/latest.json) run.
 
 ```bash
 pnpm --filter @codereviewer/api eval:report    # print the saved result, free
