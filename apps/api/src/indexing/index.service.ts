@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { EmbeddingsProvider } from '../ai/types.js';
 import type { Database } from '../core/database.js';
 import type { IndexJob } from '../core/queues.js';
-import { codeChunks, conventions, indexedFiles, repositories } from '../core/schema.js';
+import { codeChunks, indexedFiles, repositories } from '../core/schema.js';
 import type { EventBus } from '../events/event-bus.js';
 import type { GitHubClient } from '../github/github-client.js';
 import { Checkout, type SourceFile } from './checkout.js';
@@ -73,7 +73,6 @@ export class IndexService {
         const rows = chunks.map((chunk) => ({ ...chunk, indexedFileId: row.id, embedding: vectors[next++] ?? [] }));
         for (let i = 0; i < rows.length; i += INSERT_BATCH) await tx.insert(codeChunks).values(rows.slice(i, i + INSERT_BATCH));
       }
-      await this.seedConvention(tx, repositoryId);
       await tx
         .update(repositories)
         .set({ indexStatus: 'ready', indexedCommitSha: commitSha, lastIndexedAt: new Date() })
@@ -97,16 +96,6 @@ export class IndexService {
     }
     if (vectors.length !== texts.length) throw new Error('The embeddings provider returned a different number of vectors');
     return vectors;
-  }
-
-  /** Gives a new repository one rule to start from; the user edits or disables it. */
-  private async seedConvention(tx: Pick<Database, 'select' | 'insert'>, repositoryId: number): Promise<void> {
-    const existing = await tx.select({ id: conventions.id }).from(conventions).where(eq(conventions.repositoryId, repositoryId)).limit(1);
-    if (existing.length > 0) return;
-    await tx.insert(conventions).values({
-      repositoryId, title: 'Explicit types and descriptive names', source: 'inferred', confidence: 0.8,
-      description: 'Use explicit typing and descriptive names across the codebase.',
-    });
   }
 
   private async setStatus(repositoryId: number, status: 'indexing' | 'error'): Promise<void> {
