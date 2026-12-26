@@ -5,8 +5,8 @@
       "id": "vue-trusted-html",
       "bug_line": 201,
       "summary": "Reviewed 3 changes and found no problems.",
-      "tokens_in": 8693,
-      "tokens_out": 882,
+      "tokens_in": 8759,
+      "tokens_out": 510,
       "error": null,
       "findings": []
     },
@@ -14,8 +14,8 @@
       "id": "sqlglot-title-lookahead",
       "bug_line": 242,
       "summary": "Reviewed 7 changes and found 2 must-fix issues.",
-      "tokens_in": 50488,
-      "tokens_out": 3652,
+      "tokens_in": 50642,
+      "tokens_out": 3857,
       "error": null,
       "findings": [
         {
@@ -23,16 +23,16 @@
           "line": 242,
           "side": "right",
           "severity": "must_fix",
-          "body": "This check now matches any VAR token whose text is TITLE or FORMAT, so an ordinary function call whose first argument is a column named `title` or `format`, such as `UPPER(title)`, is rejected and never parsed as a function. Require the attribute keyword to be followed by a string literal (for example, check that the token at index + 3 is a string) before returning None.",
+          "body": "Adding TITLE to this check makes any function call whose first argument is a column named `title` (e.g. `UPPER(title)`) return None, so it is no longer parsed as a function. The check should also require the attribute to be followed by a string literal, not match on the bare word alone.",
           "verdict": "valid",
-          "reason": "Reproduced: UPPER(title) parsed before this change and fails after it. Same line as the known bug but a different failure; the later fix does not cover it."
+          "reason": "Reproduced: UPPER(title) parsed before this change and fails after it. A different failure from the known bug; the later fix does not cover it."
         },
         {
           "path": "sqlglot/parsers/teradata.py",
           "line": 259,
           "side": "right",
           "severity": "must_fix",
-          "body": "`self._next` can be None when the `(` is the last token, so this access raises AttributeError instead of a parse error. Guard it with a None check before reading `token_type`, as the original `_match_pair` call did implicitly.",
+          "body": "self._next can be None when the L_PAREN is the last token, so this access raises AttributeError instead of a parse error. The existing guard in _parse_function checks self._next before using it, and this line should do the same.",
           "verdict": "false_alarm",
           "reason": "The parser uses a sentinel token, so _next is never None. An unclosed bracket gives a normal ParseError."
         }
@@ -41,55 +41,19 @@
     {
       "id": "lavalink-undefined-url",
       "bug_line": 327,
-      "summary": "Reviewed 8 changes and found 2 must-fix issues, 2 suggestions, 1 nit.",
-      "tokens_in": 33550,
-      "tokens_out": 4642,
+      "summary": "Reviewed 8 changes and found 1 must-fix issue.",
+      "tokens_in": 33726,
+      "tokens_out": 2450,
       "error": null,
       "findings": [
-        {
-          "path": "lavalink/__init__.py",
-          "line": 35,
-          "side": "right",
-          "severity": "suggestion",
-          "body": "HTTPResponseError is imported here but not added to __all__, while every other error class imported from .errors is listed there. Add \"HTTPResponseError\" to __all__ so the public API stays consistent.",
-          "verdict": "valid",
-          "reason": "True: every other imported error is listed in __all__."
-        },
-        {
-          "path": "lavalink/errors.py",
-          "line": 45,
-          "side": "right",
-          "severity": "suggestion",
-          "body": "The new public HTTPResponseError is not added to the module's __all__ list, which exports every other exception in this file. Add \"HTTPResponseError\" to __all__ so it is exported consistently.",
-          "verdict": "valid",
-          "reason": "True: the module's __all__ lists every other exception."
-        },
-        {
-          "path": "lavalink/node.py",
-          "line": 290,
-          "side": "right",
-          "severity": "nit",
-          "body": "The error-body parse reuses the `data` parameter name, which shadows the request body argument used earlier in the call. Renaming it to a descriptive name such as `error_body` (and updating lines 292 and 294) would make the code clearer.",
-          "verdict": "valid",
-          "reason": "True: the data parameter is overwritten with the response body. Minor."
-        },
-        {
-          "path": "lavalink/rest_api.py",
-          "line": 292,
-          "side": "right",
-          "severity": "must_fix",
-          "body": "load_tracks still reads `url` at lines 327 and 334 to set \"encodedquery\", but this change removes the code that defined it, so those branches would raise NameError. Build the encoded value from `parsed_url` (or restore the removed definition) before the return statements.",
-          "verdict": "known_bug",
-          "reason": "Names the undefined url and the NameError."
-        },
         {
           "path": "lavalink/rest_api.py",
           "line": 327,
           "side": "right",
           "severity": "must_fix",
-          "body": "The removed line `url = self._uri + quote(parsed_url)` was the only place `url` was defined, so this reference raises NameError on every successful response. Derive the encoded value from `parsed_url` instead of the deleted variable.",
+          "body": "The removed line `url = self._uri + quote(parsed_url)` is still referenced here and in the list branch below, so this raises NameError on every successful dict response. Define the encoded value from `parsed_url` (e.g. `quote(parsed_url)`) and use it in both places.",
           "verdict": "known_bug",
-          "reason": "Same bug, reported on the line that fails."
+          "reason": "Names the undefined url and the NameError."
         }
       ]
     },
@@ -97,43 +61,52 @@
       "id": "bitcash-exhausted-iterator",
       "bug_line": 155,
       "summary": "Reviewed 19 changes and found no problems.",
-      "tokens_in": 105059,
-      "tokens_out": 4326,
+      "tokens_in": 105477,
+      "tokens_out": 2896,
       "error": null,
       "findings": []
     },
     {
       "id": "deeks-reversed-indexes",
       "bug_line": 88,
-      "summary": "Reviewed 8 changes and found 2 must-fix issues, 1 suggestion, 1 nit.",
-      "tokens_in": 44906,
-      "tokens_out": 4488,
+      "summary": "Reviewed 8 changes and found 4 must-fix issues, 1 nit.",
+      "tokens_in": 45082,
+      "tokens_out": 4593,
       "error": null,
       "findings": [
-        {
-          "path": ".npmignore",
-          "line": 2,
-          "side": "right",
-          "severity": "nit",
-          "body": "The pattern test/manual/ is redundant because line 8 already excludes the entire test directory via the 'test' entry. Consider dropping this addition, or keep it only if you want the exclusion to survive if the 'test' line is later removed.",
-          "verdict": "valid",
-          "reason": "True: the existing test entry already covers test/manual/. Minor."
-        },
         {
           "path": "src/deeks.ts",
           "line": 93,
           "side": "right",
           "severity": "must_fix",
-          "body": "The visited WeakSet is shared across the whole traversal and never pruned on exit, so it tracks every object seen rather than just ancestors on the current path. An object referenced from two sibling keys (a shared, non-circular reference) is now silently dropped the second time, losing its keys. Track the active ancestor path instead, or remove the object from visited when its frame finishes.",
-          "verdict": "valid",
-          "reason": "Reproduced: for {a: s, b: s} only a.x is returned, b.x is lost."
+          "body": "The visited set is shared across the whole traversal, so an object referenced from two sibling fields (not a cycle) is traversed only the first time and its keys are silently dropped for the second field. Track only the ancestors on the current path, or remove the object from visited when its frame finishes.",
+          "verdict": "false_alarm",
+          "reason": "The pull request does this on purpose and adds a test that expects it."
+        },
+        {
+          "path": "src/deeks.ts",
+          "line": 88,
+          "side": "right",
+          "severity": "must_fix",
+          "body": "The array loop runs from the last index down to zero, so non-object elements are pushed to result in reverse order (for [5, 6] you get list.1 before list.0). Collect these leaves in ascending index order, or push them to the stack in the same order as the object frames.",
+          "verdict": "known_bug",
+          "reason": "Names the backwards loop and the reversed order of plain elements."
         },
         {
           "path": "src/deeks.ts",
           "line": 37,
           "side": "right",
           "severity": "must_fix",
-          "body": "Because the root document is added to the shared visited set, passing the same document twice in the list makes the second occurrence return an empty key list. Previously each list entry produced its own keys, so this is a regression; visited should only guard against cycles within a single document's traversal.",
+          "body": "Because the same visited set is passed through deepKeysFromList, a document that appears twice in the list (for example [d, d]) returns [] for the second entry instead of its keys, which changes existing results. Only guard against true cycles, not repeated references.",
+          "verdict": "false_alarm",
+          "reason": "The pull request does this on purpose and adds a test that expects it."
+        },
+        {
+          "path": "src/deeks.ts",
+          "line": 125,
+          "side": "right",
+          "severity": "must_fix",
+          "body": "Threading one shared `visited` WeakSet through the whole traversal treats any object reached twice as a cycle, not just true circular references. For example, `[o, o]` with `arrayIndexesAsKeys` skips the second index, so `list.1.*` keys are silently dropped. Track only the ancestors on the current path (add before descending, remove after) so that shared but non-circular objects are still expanded.",
           "verdict": "false_alarm",
           "reason": "The pull request does this on purpose and adds a test that expects it."
         },
@@ -141,8 +114,8 @@
           "path": "test/deepCircular.spec.ts",
           "line": 34,
           "side": "right",
-          "severity": "suggestion",
-          "body": "The test title says deepKeysFromList returns [] for repeated documents, but the assertion on line 41 expects [['a'], []], so the first occurrence does yield keys. The name is misleading; rename it to describe the actual behavior.",
+          "severity": "nit",
+          "body": "The test name says deepKeysFromList 'returns []' for repeated documents, but the assertion expects [['a'], []], where the first document still yields its keys. Rename the test so the name matches what is asserted.",
           "verdict": "false_alarm",
           "reason": "The title is accurate: the repeated document does return []."
         }
@@ -152,8 +125,8 @@
       "id": "mne-missing-multiline",
       "bug_line": 96,
       "summary": "Reviewed 4 changes and found 1 must-fix issue.",
-      "tokens_in": 24476,
-      "tokens_out": 1315,
+      "tokens_in": 24564,
+      "tokens_out": 1233,
       "error": null,
       "findings": [
         {
@@ -161,7 +134,7 @@
           "line": 96,
           "side": "right",
           "severity": "must_fix",
-          "body": "Without re.MULTILINE, '^' only matches at the start of the whole string, so this early return now skips any file or docstring whose first directive is not on the first line. Adding the MULTILINE flag restores the intended line-start match for the combined text.",
+          "body": "Without re.MULTILINE, the ^ anchor only matches at the start of the whole string. For files and docstrings with a directive on any line after the first, this early return now skips the whole check, so those malformed directives are no longer reported. Adding the MULTILINE flag restores the per-line start-of-line match the new comment describes.",
           "verdict": "known_bug",
           "reason": "Names the missing MULTILINE flag and its effect."
         }
@@ -170,99 +143,36 @@
     {
       "id": "cockle-empty-prompt",
       "bug_line": 82,
-      "summary": "Reviewed 26 changes and found 5 suggestions, 2 nits.",
-      "tokens_in": 148282,
-      "tokens_out": 9516,
+      "summary": "Reviewed 26 changes and found 1 suggestion.",
+      "tokens_in": 148854,
+      "tokens_out": 6499,
       "error": null,
       "findings": [
-        {
-          "path": "src/expand.ts",
-          "line": 205,
-          "side": "right",
-          "severity": "nit",
-          "body": "The new `decoded` binding has no explicit type, while the surrounding code annotates locals (for example `const reference: [number, string]` and `const splittable: boolean`). Annotating it as `string` follows convention 7.",
-          "verdict": "false_alarm",
-          "reason": "Relies on the generic starter rule this app adds, not on a rule of the project."
-        },
-        {
-          "path": "src/expand.ts",
-          "line": 211,
-          "side": "right",
-          "severity": "nit",
-          "body": "`dir` is declared with `let` and no explicit type, unlike the annotated locals elsewhere in this file. Typing it as `string` matches convention 7.",
-          "verdict": "false_alarm",
-          "reason": "Relies on the generic starter rule this app adds, not on a rule of the project."
-        },
-        {
-          "path": "src/shell_impl/line_editor.ts",
-          "line": 154,
-          "side": "right",
-          "severity": "suggestion",
-          "body": "This removes the expandString call around the prompt, so the redraw now emits the raw getPrompt(1) result. The visible code does not show whether getPrompt already returns an expanded string, so confirm that before merging; if it does not, restore the expandString wrapper here, matching the original line.",
-          "verdict": "false_alarm",
-          "reason": "getPrompt now expands the prompt itself. The comment asks the author to check instead of finding a problem."
-        },
-        {
-          "path": "src/shell_impl/shell_impl.ts",
-          "line": 307,
-          "side": "right",
-          "severity": "suggestion",
-          "body": "The removed expandString call means the prompt is now written without that expansion step. Confirm that environment.getPrompt already expands the prompt string, or the raw PS1 template may be printed unexpanded. I cannot see getPrompt in this hunk, so this is unverified.",
-          "verdict": "false_alarm",
-          "reason": "getPrompt now expands the prompt itself. The comment asks the author to check instead of finding a problem."
-        },
-        {
-          "path": "src/shell_impl/theme.ts",
-          "line": 107,
-          "side": "left",
-          "severity": "suggestion",
-          "body": "The PS1 prompt setup was removed along with the prompt color variable, and the comment was changed to only describe stderr. If the prompt is still meant to be set here, restore the PS1 assignment; if the removal is intentional, the change should be explained in the commit or PR.",
-          "verdict": "false_alarm",
-          "reason": "PS1 was moved to environment.ts in the same pull request."
-        },
         {
           "path": "src/tab_completer.ts",
           "line": 226,
           "side": "right",
           "severity": "suggestion",
-          "body": "The prompt is no longer passed through expandString, which the removed lines used. If getPrompt(1) returns an unexpanded template, the prompt will render with raw escape or variable text after tab completion. Confirm that getPrompt already expands its output, or restore the expandString call.",
+          "body": "The change drops the expandString(...) call around environment.getPrompt(1), so the prompt is now written without the expansion the original code applied. Restore the expansion so the prompt renders as it did before.",
           "verdict": "false_alarm",
-          "reason": "getPrompt now expands the prompt itself. The comment asks the author to check instead of finding a problem."
-        },
-        {
-          "path": "test/integration-tests/termios.test.ts",
-          "line": 122,
-          "side": "right",
-          "severity": "suggestion",
-          "body": "This expected value hardcodes the prompt as '/drive$ ' while every other case in the table builds its expectation from the END constant. If the prompt changed, the fix belongs in END so this case stays consistent with the rest; otherwise the hardcoded prompt will drift from the shared setup.",
-          "verdict": "false_alarm",
-          "reason": "END cannot be used here: this case expects the text in upper case."
-        },
-        {
-          "path": "test/integration-tests/termios.test.ts",
-          "line": 313,
-          "side": "right",
-          "severity": "context",
-          "body": "The expected prompt changed from 'js-shell: ' to '/drive$ ', which matches the prompt format used in the other tests in this file, so this looks consistent. No issue found with the assertion itself.",
-          "verdict": "false_alarm",
-          "reason": "Says itself that there is no issue."
+          "reason": "getPrompt now expands the prompt itself, so nothing is lost."
         }
       ]
     },
     {
       "id": "florilegium-missing-pages",
       "bug_line": 71,
-      "summary": "Reviewed 3 changes and found 3 must-fix issues.",
-      "tokens_in": 33294,
-      "tokens_out": 2786,
+      "summary": "Reviewed 3 changes and found 1 must-fix issue, 2 suggestions.",
+      "tokens_in": 33360,
+      "tokens_out": 2624,
       "error": null,
       "findings": [
         {
           "path": "src/components/bookshelf/BookDetailsModal.tsx",
           "line": 224,
           "side": "right",
-          "severity": "must_fix",
-          "body": "This now labels exact page counts as an estimate and rounds them to the nearest 50 with a floor of 50, so a 20-page book shows as ca 50 pages. Restore the original behavior: show the estimate with the 'ca' prefix, and show the exact count without it.",
+          "severity": "suggestion",
+          "body": "This rewrite replaces a known exact page count with a value rounded to the nearest 50 and labels it \"ca\", so the UI now shows an estimate where the data has an exact number. Restore the original branch so exact counts display as exact and only estimates get the \"ca\" prefix.",
           "verdict": "false_alarm",
           "reason": "Rounding exact counts is the purpose of the pull request."
         },
@@ -270,8 +180,8 @@
           "path": "src/components/detail-page/BookDetailsClient.tsx",
           "line": 106,
           "side": "right",
-          "severity": "must_fix",
-          "body": "This now shows a fabricated \"ca\" estimate derived from the exact count whenever no estimate exists, so a known exact page count (for example 287) displays as \"ca 300 pages\" and contradicts the tooltip that shows the exact number. Restore the original branch so exact counts display as exact and only real estimates get the \"ca\" prefix.",
+          "severity": "suggestion",
+          "body": "When only an exact page count exists, this now displays a rounded fabricated figure prefixed with \"ca\" (e.g. an exact 120 shows as \"ca 100 pages\"), while the tooltip still states the exact number. Show the exact count in the visible text, as the previous code did, and keep the \"ca\" prefix only for real estimates.",
           "verdict": "false_alarm",
           "reason": "Rounding exact counts is the purpose of the pull request."
         },
@@ -280,7 +190,7 @@
           "line": 71,
           "side": "right",
           "severity": "must_fix",
-          "body": "In Postgres, GREATEST ignores NULL arguments, so when page_count_exact is NULL the expression returns 50 instead of NULL. Books with no page data at all will now sort as 50 pages rather than last. Guard the rounding so that a NULL exact count stays NULL.",
+          "body": "GREATEST ignores NULL arguments in Postgres, so when both page counts are NULL this expression returns 50 instead of NULL. Books with no known page count will now show and sort as 50 pages. Return NULL when page_count_exact is NULL.",
           "verdict": "known_bug",
           "reason": "Names GREATEST ignoring NULL and the resulting 50 pages."
         }
@@ -289,53 +199,35 @@
     {
       "id": "resume-unbound-text",
       "bug_line": 85,
-      "summary": "Reviewed 17 changes and found 3 must-fix issues, 8 suggestions, 4 nits.",
-      "tokens_in": 96928,
-      "tokens_out": 9301,
+      "summary": "Reviewed 17 changes and found 4 must-fix issues, 4 suggestions, 3 nits.",
+      "tokens_in": 97302,
+      "tokens_out": 8196,
       "error": null,
       "findings": [
         {
           "path": "analyzer/resume_extractor.py",
-          "line": 23,
-          "side": "right",
-          "severity": "suggestion",
-          "body": "The new module-level regex constants are inserted between import statements, so the `from analyzer.ocr import` block now follows executable code. Move the three constants below all imports so the import block stays together and linters (E402) don't flag it.",
-          "verdict": "valid",
-          "reason": "True: the constants sit between the imports. Minor."
-        },
-        {
-          "path": "analyzer/resume_extractor.py",
-          "line": 101,
+          "line": 102,
           "side": "right",
           "severity": "must_fix",
-          "body": "The old extraction loop was left in place after the new page loop, but the line that initialized `text = \"\"` was removed. Because `text +=` is still used, Python raises UnboundLocalError for any PDF with readable pages, and the OCR work also runs twice. Remove the old loop and its finally block, and return the joined `pages` as the function's result.",
+          "body": "The old loop still runs after the new loop and does `text += ...`, but `text = \"\"` was removed, so `text` is unbound and this raises UnboundLocalError on every PDF with extractable pages. The old loop should be deleted so the function returns the joined `pages` list.",
           "verdict": "known_bug",
           "reason": "Names the uninitialised text and the UnboundLocalError."
         },
         {
           "path": "analyzer/resume_extractor.py",
-          "line": 85,
+          "line": 87,
           "side": "right",
-          "severity": "nit",
-          "body": "The new `pages` list has no type annotation, which the team convention asks for. Annotate it as a list of strings.",
-          "verdict": "false_alarm",
-          "reason": "Relies on the generic starter rule this app adds, not on a rule of the project."
-        },
-        {
-          "path": "analyzer/resume_extractor.py",
-          "line": 82,
-          "side": "right",
-          "severity": "nit",
-          "body": "This is a second docstring-like string literal following the new docstring, so it is a no-op and misleading. Delete it, since the new docstring already describes the function.",
+          "severity": "must_fix",
+          "body": "The new page loop never calls `extract_images_from_page` or `extract_ocr_from_images`, so scanned pages are silently dropped even when `enable_ocr` is True. The OCR fallback for pages below `min_text_chars` needs to be kept in this loop, otherwise `enable_ocr` and `min_text_chars` are unused.",
           "verdict": "valid",
-          "reason": "True: the second string literal does nothing. Minor."
+          "reason": "True: the new loop has no OCR, and a fully scanned PDF returns an empty string before the old loop is reached."
         },
         {
           "path": "analyzer/resume_extractor.py",
           "line": 136,
           "side": "right",
           "severity": "must_fix",
-          "body": "The function now returns only `pages`, which holds the first-pass text, so OCR output appended in the second loop is discarded. The second loop also writes to `text`, which is never initialized in this function, so it raises UnboundLocalError on the first page. Build one ordered list of page parts, including OCR text, in a single pass and return its join.",
+          "body": "The leftover loop at lines 101-120 still does `text += ...`, but `text` is never initialized in this function, so it raises UnboundLocalError on the first page with enough text and this return is never reached. Delete that loop and apply any OCR handling to the `pages` list built above.",
           "verdict": "known_bug",
           "reason": "Names the uninitialised text and the UnboundLocalError."
         },
@@ -343,8 +235,8 @@
           "path": "app.py",
           "line": 9,
           "side": "right",
-          "severity": "suggestion",
-          "body": "This adds a second import of PackageNotFoundError, which is already imported on line 15 of the surrounding code. Remove the duplicate so the module has one import for it.",
+          "severity": "nit",
+          "body": "This adds a second import of PackageNotFoundError, which is already imported on line 15. Remove the added line to avoid the duplicate.",
           "verdict": "valid",
           "reason": "True: imported on lines 9 and 15."
         },
@@ -352,8 +244,8 @@
           "path": "app.py",
           "line": 10,
           "side": "right",
-          "severity": "suggestion",
-          "body": "This Flask import duplicates the Flask, render_template, request import already on line 12. Drop this line and keep the single consolidated import.",
+          "severity": "nit",
+          "body": "This adds a second flask import that duplicates the Flask, render_template and request names already imported on line 12. Drop the added line and keep the single combined import.",
           "verdict": "valid",
           "reason": "True: imported on lines 10 and 12."
         },
@@ -361,35 +253,17 @@
           "path": "app.py",
           "line": 18,
           "side": "right",
-          "severity": "suggestion",
-          "body": "DocxReadError is already imported on line 21 from analyzer.docx_reader. Remove this added import to avoid a redundant redefinition.",
+          "severity": "nit",
+          "body": "DocxReadError is already imported on line 21 of the surrounding code, so this added import is redundant. Remove it and keep the existing import.",
           "verdict": "valid",
           "reason": "True: imported on lines 18 and 21."
-        },
-        {
-          "path": "app.py",
-          "line": 90,
-          "side": "right",
-          "severity": "suggestion",
-          "body": "This re-reads request.files after validate_resume_upload already validated it and returned the file, so the lookup is redundant. Use the `file` value returned by validate_resume_upload instead.",
-          "verdict": "valid",
-          "reason": "True: the validator already returned this file."
-        },
-        {
-          "path": "app.py",
-          "line": 93,
-          "side": "right",
-          "severity": "suggestion",
-          "body": "The empty-filename check and the extension and secure_filename checks below repeat validate_resume_upload, which already returns error responses for these cases. These branches are unreachable, and their plain-string returns bypass format_error_response, so remove them and rely on the validator.",
-          "verdict": "valid",
-          "reason": "True: validate_resume_upload already makes the same three checks."
         },
         {
           "path": "app.py",
           "line": 109,
           "side": "right",
           "severity": "suggestion",
-          "body": "unique_filename is assigned here and then immediately overwritten on line 112, so this value is never used. Keep one assignment and choose one naming scheme; generate_secure_filename already produces a UUID-based name, so drop the secure_filename-based version.",
+          "body": "This assignment to unique_filename is dead code because line 112 overwrites it before any use. Remove this line and keep only the one that calls generate_secure_filename.",
           "verdict": "valid",
           "reason": "True: overwritten three lines later."
         },
@@ -397,17 +271,26 @@
           "path": "app.py",
           "line": 111,
           "side": "right",
-          "severity": "nit",
-          "body": "file_type is computed again here, duplicating the assignment on line 102. Remove this copy.",
+          "severity": "suggestion",
+          "body": "file_type is already computed identically at line 102, so this line repeats that work. Remove the duplicate.",
           "verdict": "valid",
           "reason": "True: the same assignment is on line 102. Minor."
+        },
+        {
+          "path": "app.py",
+          "line": 92,
+          "side": "right",
+          "severity": "suggestion",
+          "body": "validate_resume_upload already rejects a missing or blank filename, unsupported extensions, and invalid sanitized names, so the checks at lines 90-107 duplicate it and the returned plain strings bypass format_error_response. Drop the duplicate block and rely on the validator's returned file and extension.",
+          "verdict": "valid",
+          "reason": "True: validate_resume_upload already makes the same three checks."
         },
         {
           "path": "app.py",
           "line": 208,
           "side": "right",
           "severity": "suggestion",
-          "body": "This adds a call to match_resume_to_job that is immediately overwritten by the call on lines 210-215, so its result is never used. The first call also omits resume_text and resume_sections, so it does the matching work twice and may be expensive given the NLP embedding work described in its docstring. Remove this line and keep the full call.",
+          "body": "This line calls match_resume_to_job and assigns job_match, but the call at lines 210-215 immediately overwrites that value. The first call is dead work, and since match_resume_to_job runs NLP embedding similarity, it roughly doubles the cost of each analysis. Remove this line and keep the call that passes resume_text and resume_sections.",
           "verdict": "valid",
           "reason": "True: the result is overwritten by the next call."
         },
@@ -416,18 +299,9 @@
           "line": 332,
           "side": "right",
           "severity": "must_fix",
-          "body": "This new clause catches DocxReadError and PackageNotFoundError before the existing handlers, so the later `except PackageNotFoundError` and `except DocxReadError` clauses become unreachable. It also drops the JSON error path: DocxReadError now returns plain text instead of calling format_error_response with status 400 and code INVALID_DOCX_FILE, which breaks API clients. Remove this clause and keep the original handlers, or move the existing DocxReadError handler's behavior into this clause.",
+          "body": "This new handler catches DocxReadError and PackageNotFoundError before the existing handlers below, so the later DocxReadError handler (which returns the JSON error format with status 400) is now unreachable. API clients will get a plain-text 200 response instead of the structured error with status 400.",
           "verdict": "valid",
           "reason": "True: the later handlers can no longer run, and the JSON error with status 400 is lost."
-        },
-        {
-          "path": "app.py",
-          "line": 356,
-          "side": "right",
-          "severity": "nit",
-          "body": "The added blank line creates a double blank line between the except clauses, which breaks the surrounding spacing style. Remove it so the except blocks stay consistently separated.",
-          "verdict": "valid",
-          "reason": "True: the pull request adds a second blank line. Minor."
         }
       ]
     },
@@ -435,8 +309,8 @@
       "id": "dart-duplicate-check",
       "bug_line": 45,
       "summary": "Reviewed 7 changes and found 1 must-fix issue, 1 nit.",
-      "tokens_in": 53446,
-      "tokens_out": 2505,
+      "tokens_in": 53597,
+      "tokens_out": 2573,
       "error": null,
       "findings": [
         {
@@ -444,7 +318,7 @@
           "line": 45,
           "side": "right",
           "severity": "must_fix",
-          "body": "The third condition repeats workspaceValue, so the check never looks at workspaceFolderValue. That is inconsistent with getWorkspaceConfig, which does check it, so a folder-level setting would be reported as not explicitly set.",
+          "body": "The last condition repeats `workspaceValue`, so `workspaceFolderValue` is never checked and folder-level explicit settings are reported as absent. Replace the duplicate with the missing `workspaceFolderValue` check.",
           "verdict": "known_bug",
           "reason": "Names the repeated workspaceValue and the missing workspaceFolderValue."
         },
@@ -453,7 +327,7 @@
           "line": 249,
           "side": "right",
           "severity": "nit",
-          "body": "The callback parameter `diagnostics` shadows the outer `diagnostics` parameter, and `uri` is unused. Renaming the inner value to something like `fileDiagnostics` and the unused one to `_uri` makes the code easier to follow.",
+          "body": "The callback parameter `diagnostics` shadows the outer function parameter of the same name, which makes the loop body easy to misread. Renaming the inner parameter and dropping the unused `uri` clarifies it.",
           "verdict": "valid",
           "reason": "True: the inner diagnostics hides the outer one and uri is unused. Minor."
         }
